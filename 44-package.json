@@ -1,0 +1,13 @@
+{
+  "name": "booklet-designer",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Booklet Designer desktop app (Tauri)",
+  "scripts": {
+    "tauri": "tauri",
+    "build:windows": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
