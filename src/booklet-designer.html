@@ -239,6 +239,47 @@
   #previewGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px}
   #previewGrid img{width:100%; border:1px solid var(--line); border-radius:8px; background:#fff}
   #mergeList{list-style:none; padding:0; margin:8px 0; display:flex; flex-direction:column; gap:4px; font-size:.76rem; color:var(--muted)}
+  /* ===== الصفوف ===== */
+  .ggrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:8px; margin-top:10px}
+  .gchip{text-align:right; border:1px solid var(--line); background:#fbfaff; border-radius:12px; padding:8px 10px; cursor:pointer; font-size:.8rem; line-height:1.45; transition:background .12s}
+  .gchip:hover{background:#f3efff}
+  .gchip.on{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:#f3efff}
+  .gchip .gn{font-weight:800; display:block}
+  .gchip .gm{font-size:.67rem; color:var(--muted); display:block; margin-top:2px}
+  .gchip .ga{font-size:.68rem; color:#7a6ba8; display:block; margin-top:1px}
+  .gchip.done .gn::after{content:' ✓'; color:#1a7f37}
+  .gchip.on .gm{color:var(--accent)}
+  .frow{display:block}
+  .frow .ftop{display:flex; align-items:center; gap:8px}
+  .frow .fbot{display:flex; align-items:center; gap:6px; margin-top:5px; justify-content:flex-end}
+  .frow .gsel{font-size:.72rem; padding:3px 5px; border-radius:9px; border:1px solid var(--line); background:#fff; max-width:150px; font-family:inherit; color:#333}
+  .frow .gsel.auto{background:#eefbf1; border-color:#bfe6c8}
+  #gradeBar{margin:0 0 8px}
+  #gradeBar .gpill{display:inline-block; font-size:.74rem; padding:4px 10px; border-radius:99px; background:#f3efff; border:1px solid #ddd3ff; color:#4b3f8f; font-weight:700}
+  #gradeNote{margin-top:8px; font-size:.74rem; color:#8a5a00; background:#fff7e6; border:1px solid #f5d9a8; border-radius:10px; padding:6px 8px; line-height:1.7}
+  /* ===== v23: ملكية التنسيق + فولدر التصدير ===== */
+  #stage{position:relative; padding-top:56px}
+  #ownerBar{position:absolute; top:0; left:0; right:0; z-index:20; display:flex; flex-direction:column; gap:2px;
+    background:rgba(255,255,255,.97); border-bottom:1px solid var(--line); padding:7px 12px; font-size:.78rem}
+  #ownerBar .ln1{font-weight:800; color:#2b2350; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  #ownerBar .ln1 b{color:var(--accent)}
+  #ownerBar .ln2{color:#b45309; font-weight:700; display:none}
+  #ownerBar.warn .ln1{color:#b02a2a}
+  #ownerBar.split .ln2{display:block}
+  #toast{position:fixed; left:50%; bottom:96px; transform:translateX(-50%) translateY(12px); z-index:120; background:#241f3d; color:#fff;
+    padding:9px 16px; border-radius:99px; font-size:.8rem; font-weight:700; box-shadow:0 10px 30px rgba(30,20,60,.3); opacity:0; pointer-events:none; transition:.18s; max-width:88vw; text-align:center}
+  #toast.on{opacity:1; transform:translateX(-50%) translateY(0)}
+  .gsel.need{background:#fff1f1; border-color:#f0a8a8; color:#b02a2a; font-weight:800}
+  .outdir{margin-top:10px; padding:9px 10px; border:1px solid var(--line); border-radius:12px; background:#faf9ff; font-size:.78rem; line-height:1.7}
+  .outdir .ok{color:#1a7f37; font-weight:800}
+  .outdir .row{margin-top:6px; display:flex; gap:6px; flex-wrap:wrap}
+  /* ===== v24: حد النص + محاذاة ===== */
+  .handle.wl,.handle.wr{width:9px; height:24px; border-radius:4px; cursor:ew-resize}
+  .handle.wl{left:-5px; top:50%; transform:translateY(-50%)}
+  .handle.wr{right:-5px; top:50%; transform:translateY(-50%)}
+  .hit.wdrag{outline:2px dashed #7c5cff; outline-offset:2px}
+  .algn.on{background:#efe9ff; border-color:#b9a8ff; color:#4b3f8f; font-weight:900}
+  #outDirBox .primary{font-weight:900}
 </style>
 </head>
 <body>
@@ -362,6 +403,7 @@
   <nav id="rail">
     <button data-tab="home" class="on"><span class="ic">🏠</span>الرئيسية</button>
     <button data-tab="data"><span class="ic">📋</span>البيانات</button>
+    <button data-tab="grades"><span class="ic">🎓</span>الصفوف</button>
     <button data-tab="inner"><span class="ic">📄</span>تنسيق الداخل</button>
     <button data-tab="cover"><span class="ic">📔</span>تنسيق الغلاف</button>
     <button data-tab="tools"><span class="ic">🛠️</span>أدوات PDF</button>
@@ -380,6 +422,15 @@
         <div id="filesSummary" class="muted small" style="margin-top:8px">مفيش ملفات مضافة</div>
         <div id="fileName" class="muted small" style="margin-top:4px"></div>
         <div id="autoSaveLine" class="muted small" style="margin-top:4px"></div>
+        <div class="outdir" id="outDirBox">
+          <div id="outDirLine">📁 فولدر التصدير: <b>مش متحدد</b> — بعد التصدير هتلاقي زرار واحد «حمّل الكل».</div>
+          <div class="row">
+            <button id="btnPickDir" class="primary" style="flex:1">📁 اختار فولدر التصدير</button>
+            <button id="btnGrantDir" class="mini" style="display:none">اسمح بالكتابة</button>
+            <button id="btnClearDir" class="mini" style="display:none">إلغاء</button>
+          </div>
+          <div class="muted small" style="margin-top:4px">اختاره مرة واحدة، وبعد كده كل الملفات بتتحفظ فيه لوحدها من غير أي دوس تحميل.</div>
+        </div>
         <div id="restoreWarn" class="small" style="display:none; margin-top:6px; color:#b45309; background:#fff7e6; border:1px solid #f5d9a8; border-radius:10px; padding:6px 8px; line-height:1.7; white-space:pre-line"></div>
         <p class="muted small" style="margin:8px 0 0">دوس على اسم أي ملف عشان تفتحه وتظبط التنسيق عليه. التنسيق واحد بيتطبق على كل الملفات.</p>
       </div>
@@ -456,9 +507,36 @@
       </div>
     </section>
 
+    <section class="pane" data-pane="grades">
+      <div class="card">
+        <h3>🎓 الصفوف (Primary 1–6 · Prep 1–3)</h3>
+        <p class="muted small" style="margin:0">كل صف ليه تنسيقه لوحده: مكان الاسم والتليفون، اللون، الخط، الحجم، الشفافية، العلامة المائية، والصفحات المستثناة.
+          دوس على الصف، ظبط التصميم مرة واحدة، وهو بيتحفظ لوحده ويفضل بعد ما تقفل البرنامج.</p>
+        <div id="gradeGrid" class="ggrid"></div>
+        <div id="gradeHint" class="muted small" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h3>نسخ تنسيق من صف لصف</h3>
+        <div class="row" style="margin-bottom:6px">
+          <select id="gradeCopyFrom"></select>
+          <button id="btnGradeCopy" class="mini">انسخ للصف الحالي</button>
+        </div>
+        <p class="muted small" style="margin:6px 0 0">لو صفين قريبين من بعض: انسخ التنسيق وبعدين عدّل الفرق بس (لون، خط، مكان).</p>
+      </div>
+
+      <div class="card">
+        <h3>ربط الملفات بالصفوف</h3>
+        <p class="muted small" style="margin:0 0 8px">البرنامج بيعرف صف الملف من اسمه لوحده: «Primary 2» و«primary2» و«P2» و«Grade 2» و«تانية ابتدائي» كلهم يروحوا Primary 2،
+          ونفس الكلام لـ Prep (Prep 1 / prep1 / اولى اعدادي). تقدر تغيّر صف أي ملف من القايمة اللي في «الرئيسية» — جنب كل ملف في اختيار الصف.</p>
+        <div id="gradeFilesList"></div>
+      </div>
+    </section>
+
     <section class="pane" data-pane="design">
       <div class="card">
         <h3 id="designTitle">تنسيق الصفحات الداخلية</h3>
+        <div id="gradeBar"></div>
         <p class="muted small" style="margin:0 0 10px">دوس على أي عنصر في الصفحة واسحبه في نفس الحركة. كل عنصر بيتحرك لوحده.</p>
         <div class="addrow">
           <button data-add="header">+ هيدر</button>
@@ -527,6 +605,10 @@
   </div>
 
   <section id="stage">
+    <div id="ownerBar">
+      <div class="ln1" id="ownerL1">مفيش ملف مفتوح</div>
+      <div class="ln2" id="ownerL2"></div>
+    </div>
     <div id="pageWrap" class="hidden">
       <canvas id="pageCanvas"></canvas>
       <canvas id="overlayCanvas"></canvas>
@@ -536,6 +618,8 @@
     <div id="empty">📄<br>ضيف ملف PDF من تبويب «الرئيسية»<br><span class="muted">كل الشغل بيحصل على جهازك — بدون إنترنت</span></div>
   </section>
 </main>
+
+<div id="toast"></div>
 
 <div id="cpPop" class="hidden">
   <div class="cp-search">
@@ -768,12 +852,14 @@ async function saveProjectNow(){
       }
     }
     const metas = tooBig ? [] : state.files.map(f => ({ key: fileKey(f), name:f.name, pages:f.pages||0,
-                     size: f.size || bytesOf(f.bytes).byteLength || 0, hash: f.hash }));
+                     size: f.size || bytesOf(f.bytes).byteLength || 0, hash: f.hash,
+                     grade: f.grade || '', autoGrade: f.autoGrade !== false }));
     const snap = {
       id: 'last', at: Date.now(),
       docName: state.docName || '', pageIndex: state.pageIndex || 0,
       elements: state.elements, teachers: state.teachers,
       excluded: state.excluded || '', dpi: state.dpi || 300,
+      grades: state.grades, gradeId: state.gradeId || '',
       filesMeta: metas,
       filesSkipped: tooBig,
       skippedNames: tooBig ? state.files.map(f => f.name) : [],
@@ -808,6 +894,14 @@ async function resumeProject(p){
     state.teachers = p.teachers.map(t => ({ name:t.name||'', phone:t.phone||'', title:t.title||'', watermark:t.watermark||'' }));
   }
   if (typeof p.excluded === 'string') state.excluded = p.excluded;
+  if (p.grades && typeof p.grades === 'object'){
+    state.grades = {};
+    for (const k in p.grades){
+      const sl = p.grades[k];
+      if (sl && Array.isArray(sl.elements)) state.grades[k] = { elements: sanitizeEls(sl.elements), excluded: sl.excluded || '', at: sl.at || 0 };
+    }
+  }
+  if (typeof p.gradeId === 'string') state.gradeId = p.gradeId;
   if (p.dpi) state.dpi = p.dpi;
   syncExcludeInput();
   state.files = [];
@@ -822,7 +916,9 @@ async function resumeProject(p){
       const hashOk = !m.hash || fileHash(u8) === m.hash;
       if (!sizeOk || !hashOk){ bad.push(m.name + ' (اتغيّر)'); continue; }
       state.files.push({ id: uid(), key: m.key, name: m.name, bytes: rec.bytes, pages: m.pages || 0,
-                         size: m.size || u8.byteLength, hash: m.hash || fileHash(u8) });
+                         size: m.size || u8.byteLength, hash: m.hash || fileHash(u8),
+                         grade: (typeof m.grade === 'string') ? m.grade : detectGrade(m.name),
+                         autoGrade: m.autoGrade !== false });
       state._savedKeys.add(m.key);
     }catch(_){ bad.push(m.name + ' (مش مقروء)'); }
   }
@@ -956,7 +1052,12 @@ async function ensureBundledFont(family){
   return bundledBusy[family];
 }
 async function ensureDesignFonts(){
-  const used = new Set(state.elements.map(e => e.font).filter(f => f && bundledMeta(f)));
+  const all = state.elements.slice();
+  for (const k in state.grades){
+    const sl = state.grades[k];
+    if (sl && Array.isArray(sl.elements)) all.push(...sl.elements);
+  }
+  const used = new Set(all.map(e => e && e.font).filter(f => f && bundledMeta(f)));
   for (const f of used) await ensureBundledFont(f);
 }
 function fontOptionsHtml(){
@@ -994,8 +1095,333 @@ const state = {
   dpi: 300,
   batchTag: '',
   pdfDoc: null,
-  files: []        // الملفات المضافة: {id,name,bytes,pages,size}
+  files: [],       // الملفات المضافة: {id,name,bytes,pages,size,grade}
+  grades: {},      // تنسيق كل صف: { 'g1': {elements:[], excluded:''}, ... , '': التصميم العام }
+  gradeId: ''      // الصف اللي بيتصمم دلوقتي ('' = التصميم العام)
 };
+
+/* ================= الصفوف (٩ صفوف) ================= */
+const GRADES = [
+  { id:'g1', name:'Primary 1', ar:'أولى ابتدائي',  stage:'primary', n:1 },
+  { id:'g2', name:'Primary 2', ar:'تانية ابتدائي', stage:'primary', n:2 },
+  { id:'g3', name:'Primary 3', ar:'تالتة ابتدائي', stage:'primary', n:3 },
+  { id:'g4', name:'Primary 4', ar:'رابعة ابتدائي', stage:'primary', n:4 },
+  { id:'g5', name:'Primary 5', ar:'خامسة ابتدائي', stage:'primary', n:5 },
+  { id:'g6', name:'Primary 6', ar:'سادسة ابتدائي', stage:'primary', n:6 },
+  { id:'g7', name:'Prep 1', ar:'أولى إعدادي',   stage:'prep',    n:1 },
+  { id:'g8', name:'Prep 2', ar:'تانية إعدادي',  stage:'prep',    n:2 },
+  { id:'g9', name:'Prep 3', ar:'تالتة إعدادي',  stage:'prep',    n:3 }
+];
+function gradeAr(id){ const g = gradeById(id); return g ? g.ar : ''; }
+/* أثناء التصدير: تصميم الصف اللي بيتصدّر دلوقتي بدل اللي على الشاشة */
+let DESIGN = null;
+function curEls(){ return (DESIGN && Array.isArray(DESIGN.elements)) ? DESIGN.elements : state.elements; }
+function cloneEls(a){ return JSON.parse(JSON.stringify(a || [])); }
+function gradeById(id){ return GRADES.find(g => g.id === id) || null; }
+function gradeName(id){ const g = gradeById(id); return g ? g.name : 'بدون صف'; }
+function gradeSlot(id){ return state.grades[id || ''] || null; }
+function gradeReady(id){ const sl = gradeSlot(id); return !!(sl && Array.isArray(sl.elements) && sl.elements.length); }
+
+function saveCurrentGrade(){
+  if (state._switching) return;
+  const k = state.gradeId || '';
+  state.grades[k] = { elements: cloneEls(state.elements), excluded: state.excluded || '', at: Date.now() };
+}
+
+function normArName(v){
+  return String(v || '').toLowerCase()
+    .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ـ/g, '')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+const AR_ORD = [['سادسه',6],['سادس',6],['خامسه',5],['خامس',5],['رابعه',4],['رابع',4],
+                ['تالته',3],['ثالثه',3],['تالت',3],['ثانيه',2],['تاني',2],['اولي',1],['اول',1]];
+
+/* بيعرف صف الملف من اسمه:
+   Primary 1 / primary1 / P1 / Grade 1 / اولى ابتدائي  -> Primary 1
+   Prep 1 / prep1 / اولى اعدادي                        -> Prep 1   (لو فيه كلمة prep/اعدادي، هي اللي بتحكم) */
+function detectGrade(fileName){
+  const s = normArName(fileName).replace(/[_\-–—.]+/g, ' ');
+  const isPrep = /(prep|middle|اعدادي|اعدادى)/.test(s);
+  const isPrim = /(primary|prim|element|ابتدائي|ابتدائى|grade)/.test(s);
+  let n = 0, src = '';
+  for (const pair of AR_ORD){
+    if (s.includes(pair[0])){ n = pair[1]; src = 'ar'; break; }
+  }
+  if (!n){
+    const m = s.match(/(?:prep|primary|prim|grade|g)\s*\.?\s*([1-9])/);
+    if (m){ n = +m[1]; src = 'word'; }
+  }
+  if (!n){
+    const m = s.match(/([1-9])\s*(?:ابتدائي|ابتدائى|اعدادي|اعدادى|prep|primary|grade)/);
+    if (m){ n = +m[1]; src = 'word'; }
+  }
+  if (!n){
+    const m = s.match(/(?:^|[^a-z])p\s*\.?\s*([1-9])(?![0-9])/);
+    if (m){ n = +m[1]; src = 'p'; }
+  }
+  if (!n) return '';
+  if (isPrep && n >= 1 && n <= 3) return 'g' + (6 + n);
+  if (isPrim && n >= 1 && n <= 6) return 'g' + n;
+  if (src === 'ar' && n <= 6) return 'g' + n;
+  if (src === 'p' && n <= 6) return 'g' + n;
+  return '';
+}
+
+function designForFile(f){
+  const gid = f && f.grade;
+  if (!gid) return null;
+  const sl = gradeSlot(gid);
+  if (!sl || !Array.isArray(sl.elements) || !sl.elements.length) return null;
+  return { id: gid, name: gradeName(gid), elements: sl.elements, excluded: sl.excluded || '' };
+}
+
+function gradeFileCounts(){
+  const c = {};
+  for (const f of state.files){ if (f.grade) c[f.grade] = (c[f.grade] || 0) + 1; }
+  return c;
+}
+
+function applyGradeToUI(){
+  const gid = state.gradeId || '';
+  const bar = document.getElementById('gradeBar');
+  if (bar) bar.innerHTML = '<span class="gpill">🎓 بتصمم دلوقتي: ' + (gid ? gradeName(gid) : 'التصميم العام (بدون صف)') + '</span>';
+  const dt = document.getElementById('designTitle');
+  if (dt){
+    const base = (state.section === 'cover') ? 'تنسيق الغلاف (صفحة ١)' : 'تنسيق الصفحات الداخلية';
+    dt.textContent = base + (gid ? ' — ' + gradeName(gid) : '');
+  }
+}
+
+function renderGradeUI(){
+  const grid = document.getElementById('gradeGrid');
+  if (grid){
+    const counts = gradeFileCounts();
+    const chip = (id, name) => {
+      const done = gradeReady(id);
+      const on = (state.gradeId || '') === id;
+      const cnt = id ? (counts[id] || 0) : state.files.filter(f => !f.grade).length;
+      return '<div class="gchip' + (on ? ' on' : '') + (done ? ' done' : '') + '" data-g="' + id + '">'
+        + '<span class="gn">' + name + '</span>'
+        + '<span class="ga">' + (gradeAr(id) || 'التصميم العام') + '</span>'
+        + '<span class="gm">' + (done ? 'تنسيقه جاهز' : 'من غير تنسيق') + ' · ' + (cnt ? cnt + ' ملف' : 'مفيش ملفات') + '</span></div>';
+    };
+    grid.innerHTML = GRADES.map(g => chip(g.id, g.name)).join('') + chip('', 'بدون صف (التصميم العام)');
+    grid.querySelectorAll('.gchip').forEach(el => el.addEventListener('click', () => activateGrade(el.dataset.g)));
+  }
+  const hint = document.getElementById('gradeHint');
+  if (hint){
+    const nf = state.files.length;
+    const miss = state.files.filter(f => !f.grade).length;
+    hint.textContent = nf
+      ? (miss ? ('⚠️ ' + miss + ' ملف من ' + nf + ' مش متحدد له صف — هيتصدّر بالتصميم العام. غيّرهم من قايمة الملفات في «الرئيسية».')
+              : ('كل الملفات (' + nf + ') مربوطة بصفوفها ✓'))
+      : 'لسه مفيش ملفات مضافة.';
+  }
+  const fl = document.getElementById('gradeFilesList');
+  if (fl){
+    if (!state.files.length){ fl.innerHTML = '<div class="muted small">مفيش ملفات لسه.</div>'; }
+    else {
+      fl.innerHTML = state.files.map((f, i) => {
+        const gid = f.grade || '';
+        const opts = '<option value="">بدون صف</option>' + GRADES.map(g =>
+          '<option value="' + g.id + '"' + (gid === g.id ? ' selected' : '') + '>' + g.name + '</option>').join('');
+        return '<div class="frow" style="margin-bottom:6px"><span class="nm" title="' + f.name.replace(/"/g,'&quot;') + '">' + (i+1) + '. ' + f.name.replace(/</g,'&lt;') + '</span>'
+          + '<select class="gsel" data-gf="' + i + '">' + opts + '</select></div>';
+      }).join('');
+      fl.querySelectorAll('select[data-gf]').forEach(sel => sel.addEventListener('change', () => {
+        const ff = state.files[+sel.dataset.gf]; if (!ff) return;
+        ff.grade = sel.value || ''; ff.autoGrade = false;
+        renderGradeUI(); renderFileList(); saveState(); saveProjectSoon(300);
+        const st = document.getElementById('status');
+        if (st) st.textContent = 'الملف «' + ff.name + '» → ' + (ff.grade ? gradeName(ff.grade) : 'بدون صف');
+      }));
+    }
+  }
+  const cs = document.getElementById('gradeCopyFrom');
+  if (cs){
+    const cur = state.gradeId || '';
+    cs.innerHTML = '<option value="">— من صف —</option>' + GRADES.map(g =>
+      '<option value="' + g.id + '"' + (g.id === cur ? ' disabled' : '') + '>' + g.name + (gradeReady(g.id) ? '' : ' (فاضي)') + '</option>').join('');
+  }
+  applyGradeToUI();
+}
+
+function activateGrade(id, opts){
+  id = id || '';
+  if (id === (state.gradeId || '')){ renderGradeUI(); return; }
+  saveCurrentGrade();
+  state._switching = true;
+  let seeded = false;
+  try{
+    state.gradeId = id;
+    if (id && !gradeReady(id)){
+      /* أول مرة تفتح الصف: ابدأ من «التصميم العام» — مش من تصميم صف تاني */
+      const base = (state.grades[''] && Array.isArray(state.grades[''].elements) && state.grades[''].elements.length)
+        ? state.grades['']
+        : { elements: state.elements, excluded: state.excluded || '' };
+      state.grades[id] = { elements: sanitizeEls(cloneEls(base.elements)), excluded: base.excluded || '', at: Date.now() };
+      seeded = true;
+    } else {
+      const sl = gradeSlot(id);
+      if (sl && Array.isArray(sl.elements) && sl.elements.length){
+        state.elements = sanitizeEls(cloneEls(sl.elements));
+        state.excluded = sl.excluded || '';
+      }
+      state.selectedId = null; state.selectedIds = [];
+      syncExcludeInput();
+    }
+  } finally { state._switching = false; }
+  renderGradeUI(); renderFileList(); renderLayersList(); renderToolbar();
+  drawPreviewOverlay(); layoutHits();
+  saveState();
+  /* التراجع ميتخطاش حدود الصفوف: بنفضّي السجل عند تبديل الصف */
+  try{ undoStack = []; redoStack = []; updateUndoBtns(); }catch(_){}
+  renderOwnerBar();
+  state._skipSaveToast = true;
+  if (id){
+    toast((seeded ? ('تنسيق ' + gradeName(id) + ' جديد — بدأ من التصميم العام. ') : ('بتصمم تنسيق ' + gradeName(id) + ' — '))
+          + (opts && opts.fromFile ? 'ده صف الملف المفتوح.' : 'التعديلات بتتحفظ ليه لوحده.'), 3000);
+  } else {
+    toast('بتصمم التصميم العام — بيتستخدم للملفات اللي مالهاش صف', 2600);
+  }
+}
+
+/* ================= v23: توست + سطر ملكية التنسيق + فولدر التصدير ================= */
+let toastT = null, lastSaveToast = 0;
+function toast(msg, ms){
+  const t = document.getElementById('toast'); if (!t) return;
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), ms || 2400);
+}
+function escTxt(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function openFileRec(){ return state.files.find(x => x.name === state.docName) || null; }
+
+function renderOwnerBar(){
+  const bar = document.getElementById('ownerBar'); if (!bar) return;
+  const l1 = document.getElementById('ownerL1'), l2 = document.getElementById('ownerL2');
+  const f = openFileRec();
+  const fg = f ? (f.grade || '') : '';
+  const editing = state.gradeId || '';
+  bar.classList.remove('warn','split');
+  if (!state.docName){ l1.textContent = 'مفيش ملف مفتوح'; if (l2) l2.textContent = ''; return; }
+  if (!fg){
+    bar.classList.add('warn');
+    l1.textContent = 'الملف: ' + state.docName + ' — بدون صف — هيتصدر بالتصميم العام';
+  } else {
+    l1.innerHTML = 'الملف: ' + escTxt(state.docName) + ' — بيتصدر بتنسيق <b>' + escTxt(gradeName(fg)) + '</b>';
+  }
+  if (editing !== fg){
+    bar.classList.add('split');
+    if (l2) l2.textContent = '⚠️ بتصمم دلوقتي تنسيق ' + (editing ? gradeName(editing) : 'التصميم العام') + ' — التعديلات دي مش بتاعة الملف المفتوح.';
+  } else if (l2) l2.textContent = '';
+}
+
+/* ===== فولدر التصدير (File System Access API) ===== */
+let outDir = null, outDirName = '';
+async function loadOutDir(){
+  try{
+    const rec = await dbGet('project', 'outdir');
+    if (rec && rec.handle){ outDir = rec.handle; outDirName = rec.name || rec.handle.name || ''; }
+  }catch(e){ console.warn('outdir load', e); }
+}
+async function saveOutDir(h){
+  outDir = h; outDirName = (h && h.name) || '';
+  try{ await dbPut('project', { id:'outdir', handle:h, name:outDirName, at:Date.now() }); }catch(e){ console.warn('outdir save', e); }
+  renderOutDirUI();
+}
+async function pickOutDir(){
+  if (!window.showDirectoryPicker){
+    alert('المتصفح أو النافذة دي مش بتدعم اختيار فولدر.\nهنشتغل بالتحميل العادي: كل ملف بيتحمّل لوحده في فولدر التنزيلات.');
+    return;
+  }
+  try{
+    const h = await window.showDirectoryPicker({ id:'bookletOut', mode:'readwrite', startIn:'downloads' });
+    await saveOutDir(h);
+    const ok = await ensureDirPerm();
+    toast(ok ? ('فولدر التصدير: ' + outDirName) : 'الفولدر اتحدد بس الصلاحية مش مفتوحة', 2600);
+  }catch(e){
+    if (e && e.name === 'AbortError') return;
+    console.warn('pick dir', e);
+    alert('مش قادر أفتح اختيار الفولدر: ' + (e && e.message ? e.message : e));
+  }
+}
+let DIR_WHY = '';
+function dirErrReason(e){
+  const n = (e && e.name) || '';
+  if (n === 'NotAllowedError') return 'ويندوز/المتصفح مبيسمحش بالكتابة في الفولدر ده (زي C:\ أو Program Files) — اختار فولدر على الديسكتوب أو في المستندات';
+  if (n === 'SecurityError') return 'المتصفح رفض العملية — اختار الفولدر تاني';
+  if (n === 'NoModificationAllowedError') return 'الفولدر مقفول للتعديل — اختار فولدر تاني';
+  if (n === 'NotFoundError') return 'الفولدر مش موجود (اتنقل أو اتمسح) — اختار فولدر تاني';
+  if (n === 'QuotaExceededError') return 'المساحة على القرص مش كفاية';
+  return (e && e.message) ? String(e.message) : 'سبب غير معروف';
+}
+async function ensureDirPerm(){
+  if (!outDir) return false;
+  DIR_WHY = '';
+  try{
+    let st = await outDir.queryPermission({ mode:'readwrite' });
+    if (st === 'granted') return true;
+    if (st === 'denied'){ DIR_WHY = 'الصلاحية مرفوضة من إعدادات المتصفح — اسمح بالكتابة من أيقونة القفل، أو اختار الفولدر من جديد'; return false; }
+    st = await outDir.requestPermission({ mode:'readwrite' });
+    if (st === 'granted') return true;
+    DIR_WHY = 'الصلاحية اترفضت — دوس «اسمح بالكتابة» أو اختار الفولدر من جديد';
+    return false;
+  }catch(e){ console.warn('dir perm', e); DIR_WHY = dirErrReason(e); return false; }
+}
+async function writeOut(name, bytes){
+  const fh = await outDir.getFileHandle(name, { create:true });
+  const w = await fh.createWritable();
+  await w.write(bytes);
+  await w.close();
+}
+async function refreshDirPerm(){
+  const g = document.getElementById('btnGrantDir');
+  const line = document.getElementById('outDirLine');
+  if (!g) return;
+  if (!outDir){ g.style.display = 'none'; return; }
+  let st = 'denied';
+  try{ st = await outDir.queryPermission({ mode:'readwrite' }); }catch(_){}
+  g.style.display = (st === 'granted') ? 'none' : '';
+  if (line && st !== 'granted'){
+    line.innerHTML = '📁 فولدر التصدير: <b>' + escTxt(outDirName || 'محدد') + '</b> — <span style="color:#b45309;font-weight:900">الصلاحية مقفولة</span>، دوس «اسمح بالكتابة» مرة واحدة.';
+  }
+}
+function renderOutDirUI(){
+  const line = document.getElementById('outDirLine');
+  const clr = document.getElementById('btnClearDir');
+  const pk = document.getElementById('btnPickDir');
+  if (!line) return;
+  if (!window.showDirectoryPicker){
+    line.innerHTML = '📁 فولدر التصدير: <b style="color:#b02a2a">المتصفح ده مش بيدعم الحفظ التلقائي في فولدر</b> — استخدم زرار التحميل بعد كل تصدير.';
+    if (clr) clr.style.display = 'none';
+    if (pk) pk.style.display = 'none';
+    return;
+  }
+  if (pk) pk.style.display = '';
+  if (outDir){
+    line.innerHTML = '📁 فولدر التصدير: <span class="ok">' + escTxt(outDirName || 'محدد') + '</span> — كل تصدير بيتحفظ فيه لوحده من غير أي دوس.';
+    if (clr) clr.style.display = '';
+    if (pk) pk.textContent = '📁 غيّر الفولدر';
+  } else {
+    line.innerHTML = '📁 فولدر التصدير: <b>مش متحدد</b> — بعد التصدير هتلاقي زرار واحد «حمّل الكل» بينزّل كل الملفات مع بعض.';
+    if (clr) clr.style.display = 'none';
+    if (pk) pk.textContent = '📁 اختار فولدر التصدير';
+  }
+  refreshDirPerm();
+}
+document.getElementById('btnPickDir').addEventListener('click', pickOutDir);
+document.getElementById('btnGrantDir').addEventListener('click', async () => {
+  const ok = await ensureDirPerm();
+  await refreshDirPerm();
+  toast(ok ? ('تم — الكتابة مسموحة في فولدر ' + (outDirName || '')) : 'لسه مقفولة — جرّب تاني من نفس الزرار', 2800);
+});
+document.getElementById('btnClearDir').addEventListener('click', async () => {
+  outDir = null; outDirName = '';
+  try{ await dbDel('project', 'outdir'); }catch(e){}
+  renderOutDirUI(); toast('اتلغى فولدر التصدير — رجعنا للتحميل العادي');
+});
 
 function defaultElement(kind){
   const base = { id:uid(), type:'text', field:'name', text:'', cx:0.5, cy:0.5, size:0.045,
@@ -1051,7 +1477,15 @@ function excludedSet(){
   if (_exCache.src !== state.excluded){ _exCache = { src: state.excluded, set: parsePageList(state.excluded) }; }
   return _exCache.set;
 }
-function isExcluded(pageNum){ return excludedSet().has(pageNum); }
+let _exOv = { src:null, set:new Set() };
+function curExcludedSet(){
+  if (DESIGN){
+    if (_exOv.src !== DESIGN.excluded){ _exOv = { src: DESIGN.excluded, set: parsePageList(DESIGN.excluded) }; }
+    return _exOv.set;
+  }
+  return excludedSet();
+}
+function isExcluded(pageNum){ return curExcludedSet().has(pageNum); }
 
 function elActive(el, pageNum){
   if (el.enabled === false) return false;
@@ -1116,6 +1550,76 @@ function measureText(text, fontPx, el){
   measureCtx.font = fontString(fontPx, el);
   measureCtx.direction = 'rtl';
   return measureCtx.measureText(text || ' ');
+}
+
+/* ===== v24: لفّ النص جوه حد + مقاس تلقائي ===== */
+function wrapLines(text, fontPx, el, maxW){
+  const words = String(text == null ? '' : text).split(/\s+/).filter(Boolean);
+  if (!words.length) return [''];
+  const lines = []; let cur = '';
+  for (const w of words){
+    const test = cur ? (cur + ' ' + w) : w;
+    if (!cur || measureText(test, fontPx, el).width <= maxW) cur = test;
+    else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+function fitFontForBox(text, fontPx, el, boxPx){
+  let fp = fontPx;
+  const maxLines = el.maxLines || 3;
+  for (let i = 0; i < 40; i++){
+    const lines = wrapLines(text, fp, el, boxPx);
+    let widest = 0;
+    for (const l of lines) widest = Math.max(widest, measureText(l, fp, el).width);
+    if (widest <= boxPx && lines.length <= maxLines) break;
+    fp *= 0.93;
+    if (fp <= fontPx * 0.3) break;
+  }
+  return fp;
+}
+function textBitmapBox(text, fontPx, el, boxPx){
+  const auto = el.autoFit !== false;
+  const fp = auto ? fitFontForBox(text, fontPx, el, boxPx) : fontPx;
+  const lines = wrapLines(text, fp, el, boxPx);
+  const font = fontString(fp, el);
+  const fakeW = fakeBoldPx(fp, el);
+  const lineH = fp * 1.32;
+  const padX = Math.ceil(fp * 0.2) + Math.ceil((el.outlineW || 0) * fp * 2 + fakeW);
+  const padY = Math.ceil(fp * 0.3) + Math.ceil((el.outlineW || 0) * fp * 2 + fakeW);
+  const w = Math.max(2, Math.ceil(boxPx) + padX * 2);
+  const h = Math.max(2, Math.ceil(lineH * lines.length) + padY * 2);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.font = font; ctx.direction = 'rtl'; ctx.textBaseline = 'middle';
+  const al = (el.align === 'left') ? 'left' : (el.align === 'right' ? 'right' : 'center');
+  ctx.textAlign = al;
+  const x = al === 'left' ? padX : (al === 'right' ? padX + boxPx : padX + boxPx / 2);
+  let fillStyle = el.color;
+  if (el.grad2){
+    const dir = el.gradDir || 'v';
+    let x1 = 0, y1 = 0;
+    if (dir === 'h') x1 = w; else if (dir === 'd'){ x1 = w; y1 = h; } else y1 = h;
+    const gr = ctx.createLinearGradient(0, 0, x1, y1);
+    gr.addColorStop(0, el.color); gr.addColorStop(1, el.grad2);
+    fillStyle = gr;
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(padX, 0, boxPx, h); ctx.clip();
+  ctx.lineJoin = 'round';
+  lines.forEach((ln, i) => {
+    const yy = padY + lineH * (i + 0.5);
+    if (el.outlineW > 0){
+      ctx.lineWidth = el.outlineW * fp * 2 + fakeW;
+      ctx.strokeStyle = el.outlineColor || '#fff';
+      ctx.strokeText(ln, x, yy);
+    }
+    if (fakeW > 0){ ctx.lineWidth = fakeW; ctx.strokeStyle = fillStyle; ctx.strokeText(ln, x, yy); }
+    ctx.fillStyle = fillStyle;
+    ctx.fillText(ln, x, yy);
+  });
+  ctx.restore();
+  return c;
 }
 
 function textBitmap(text, fontPx, el){
@@ -1200,7 +1704,7 @@ function bendBitmap(src, amountFrac){
 /* W,H بالبكسل (أو أي وحدة) — نفس النسب في المعاينة والتصدير */
 function drawOverlay(ctx, W, H, teacher, pageNum, preview){
   ctx.clearRect(0,0,W,H);
-  for (const rawEl of state.elements){
+  for (const rawEl of curEls()){
     if (!elActive(rawEl, pageNum)) continue;
     const el = resolveEl(rawEl);
     if (el.type === 'image'){
@@ -1244,6 +1748,18 @@ function drawOverlay(ctx, W, H, teacher, pageNum, preview){
     }
     if (!val || !val.trim()) continue;
     const fontPx = el.size * W;
+    if (el.boxW && !el.tile){
+      const boxPx = Math.max(12, el.boxW * W);
+      let bb = textBitmapBox(val, fontPx, el, boxPx);
+      if (el.curve) bb = bendBitmap(bb, el.curve);
+      ctx.save();
+      ctx.globalAlpha = el.opacity;
+      ctx.translate(el.cx * W, el.cy * H);
+      ctx.rotate((el.rot || 0) * Math.PI / 180);
+      ctx.drawImage(bb, -bb.width / 2, -bb.height / 2);
+      ctx.restore();
+      continue;
+    }
     let bmp = textBitmap(val, fontPx, el);
     if (el.curve) bmp = bendBitmap(bmp, el.curve);
     ctx.save();
@@ -1450,6 +1966,13 @@ function elRectPx(rawEl){
   }
   const fontPx = el.size * W;
   const val = fieldValue(el, currentTeacher()) || 'نص';
+  if (el.boxW && !el.tile){
+    const boxPx = Math.max(12, el.boxW * W);
+    const fp = (el.autoFit !== false) ? fitFontForBox(val, fontPx, el, boxPx) : fontPx;
+    const lines = wrapLines(val, fp, el, boxPx);
+    const h = fp * 1.32 * lines.length + fp * 0.6;
+    return { x: (el.cx * W - boxPx / 2) * k, y: (el.cy * H - h / 2) * k, w: boxPx * k, h: h * k };
+  }
   let bmp;
   if (el.tile){
     const m = measureText(val, fontPx, el);
@@ -1483,6 +2006,14 @@ function layoutHits(){
         h.className = 'handle ' + pos; h.dataset.handle = pos;
         d.appendChild(h);
       });
+      if (el.type !== 'band' && !el.tile){
+        ['wl','wr'].forEach(pos => {
+          const h = document.createElement('div');
+          h.className = 'handle ' + pos; h.dataset.handle = pos;
+          h.title = 'اسحب لتحديد عرض النص';
+          d.appendChild(h);
+        });
+      }
       const rot = document.createElement('div');
       rot.className = 'handle rot'; rot.dataset.handle = 'rot';
       d.appendChild(rot);
@@ -1639,8 +2170,11 @@ hits.addEventListener('pointerdown', e => {
   const group = (curIds.length > 1)
     ? curIds.map(id => state.elements.find(x => x.id === id)).filter(Boolean).map(x => ({ el:x, cx0:x.cx, cy0:x.cy, y0:x.y }))
     : null;
+  const isW = (handle === 'wl' || handle === 'wr');
   drag = {
-    el, group, moved:false, mode: handle ? (handle==='rot' ? 'rot' : 'resize') : 'move',
+    el, group, moved:false,
+    mode: handle ? (handle==='rot' ? 'rot' : (isW ? 'width' : 'resize')) : 'move',
+    boxW0: el.boxW || (rect.w / Math.max(1, (pageWrap.clientWidth || W))),
     handle, startX:e.clientX, startY:e.clientY,
     cx0: el.cx, cy0: el.cy, size0: el.size, rot0: el.rot||0,
     y0: el.y, h0: el.h, W, H, rect
@@ -1693,6 +2227,15 @@ hits.addEventListener('pointermove', e => {
       el.cy = snapValue(ny, [0.5, 0, 1], 0.008);
       showGuides(el.cx, el.cy);
     }
+  } else if (drag.mode === 'width'){
+    const dx = (e.clientX - drag.startX) / W;
+    const dir = (drag.handle === 'wr') ? 1 : -1;
+    let nw = (drag.boxW0 || 0.2) + dir * 2 * dx;
+    nw = Math.max(0.05, Math.min(1.3, nw));
+    el.boxW = Math.round(nw * 1000) / 1000;
+    if (el.autoFit === undefined) el.autoFit = true;
+    const hitEl = hits.querySelector('.hit[data-id="' + el.id + '"]');
+    if (hitEl) hitEl.classList.add('wdrag');
   } else if (drag.mode === 'resize'){
     const cyPx = drag.rect.y + drag.rect.h/2;
     const dist0 = Math.hypot(drag.startX - (pageWrap.getBoundingClientRect().left + drag.rect.x + drag.rect.w/2), drag.startY - (pageWrap.getBoundingClientRect().top + cyPx));
@@ -1717,6 +2260,7 @@ hits.addEventListener('pointerup', e => {
     const id = drag.el.id; drag = null; clearGuides(); select(id); return;
   }
   drag = null; clearGuides();
+  hits.querySelectorAll('.hit.wdrag').forEach(x => x.classList.remove('wdrag'));
 });
 hits.addEventListener('pointercancel', () => { drag = null; clearGuides(); });
 
@@ -1868,6 +2412,15 @@ function renderInspector(){
     </div>
     <div class="row"><label>الشفافية</label><input type="range" id="iOpacity" data-def="1" data-scale="100" min="0.02" max="1" step="0.01" value="${el.opacity}"><span class="badge" id="iOpV">${Math.round(el.opacity*100)}%</span></div>
     ${isBand ? '' : `<div class="row"><label>الدوران</label><input type="range" id="iRot" data-def="0" min="-180" max="180" step="1" value="${el.rot||0}"><span class="badge" id="iRotV">${el.rot||0}°</span></div>`}
+    ${isBand ? '' : `<div class="row"><label>محاذاة</label>
+        <div style="display:flex; gap:4px">
+          <button class="mini algn ${(el.align==='right')?'on':''}" data-al="right">يمين</button>
+          <button class="mini algn ${(!el.align||el.align==='center')?'on':''}" data-al="center">وسط</button>
+          <button class="mini algn ${(el.align==='left')?'on':''}" data-al="left">شمال</button>
+        </div>
+      </div>
+      <div class="row"><label>عرض الحد</label><input type="range" id="iBoxW" min="0" max="120" step="1" value="${Math.round((el.boxW||0)*100)}"><span class="badge" id="iBoxWV">${el.boxW ? Math.round(el.boxW*100)+'%' : 'مفتوح'}</span></div>
+      <label class="chk"><input type="checkbox" id="iAutoFit" ${el.autoFit!==false?'checked':''}> مقاس تلقائي — يصغّر الخط لحد ما النص يدخل في الحد</label>`}
     ${isBand ? '' : `<div class="row"><label>انحناء</label><input type="range" id="iCurve" data-def="0" min="-0.6" max="0.6" step="0.02" value="${el.curve||0}"></div>`}
     ${isBand ? '' : `<label class="chk"><input type="checkbox" id="iBold" ${el.bold?'checked':''}> عريض</label>
       <div class="row"><label>سُمك الخط</label><input type="range" id="iWeight" data-def="400" min="100" max="900" step="10" value="${(el.weight!=null?+el.weight:(el.bold?700:400))}"><span class="badge" id="iWeightV">${(el.weight!=null?+el.weight:(el.bold?700:400))}</span></div>
@@ -1900,6 +2453,20 @@ function renderInspector(){
     <div class="row"><button class="mini" id="iDup">نسخة</button><button class="mini" id="iDel">حذف العنصر</button></div>
   `;
   const $ = id => box.querySelector('#'+id);
+  box.querySelectorAll('button.algn').forEach(b => b.addEventListener('click', () => {
+    el.align = b.dataset.al;
+    drawPreviewOverlay(); layoutHits(); saveState(); renderInspector();
+  }));
+  if ($('iAutoFit')) $('iAutoFit').addEventListener('change', () => {
+    el.autoFit = $('iAutoFit').checked;
+    drawPreviewOverlay(); layoutHits(); saveState();
+  });
+  if ($('iBoxW')) $('iBoxW').addEventListener('input', () => {
+    const v = +$('iBoxW').value;
+    if (v <= 0) delete el.boxW; else el.boxW = v / 100;
+    const bv = $('iBoxWV'); if (bv) bv.textContent = el.boxW ? v + '%' : 'مفتوح';
+    drawPreviewOverlay(); syncHits(); saveState();
+  });
   $('iField') && ($('iField').value = el.field);
   $('iField') && ($('iField').value = el.field);
   if ($('iField')) $('iField').value = el.field;
@@ -2128,6 +2695,7 @@ function fileCountSummary(){
   const pg = state.files.reduce((a,f)=>a+(f.pages||0),0);
   el.textContent = state.files.length ? (state.files.length + ' ملف — ' + pg + ' صفحة إجمالًا') : 'مفيش ملفات مضافة';
   renderReady();
+  try{ renderGradeUI(); }catch(e){}
 }
 function renderFileList(){
   const ul = document.getElementById('fileList'); if (!ul) return;
@@ -2135,10 +2703,29 @@ function renderFileList(){
   state.files.forEach((f,i) => {
     const li = document.createElement('li');
     li.className = 'frow' + (state.docName === f.name ? ' on' : '');
-    li.innerHTML = '<span class="nm" title="' + f.name.replace(/"/g,'&quot;') + '">' + (i+1) + '. ' + f.name.replace(/</g,'&lt;') + '</span>' +
-                   '<span class="meta">' + (f.pages||0) + ' صفحة · ' + fmtSize(f.size) + '</span>' +
-                   '<button data-del="' + i + '" title="شيل الملف">✕</button>';
+    const auto = !!(f.grade && f.autoGrade !== false && detectGrade(f.name) === f.grade);
+    const gopts = '<option value="">' + (f.grade ? 'بدون صف' : '⚠️ اختار الصف') + '</option>' + GRADES.map(g =>
+      '<option value="' + g.id + '"' + (f.grade === g.id ? ' selected' : '') + '>' + g.name + '</option>').join('');
+    li.innerHTML = '<div class="ftop"><span class="nm" title="' + f.name.replace(/"/g,'&quot;') + '">' + (i+1) + '. ' + f.name.replace(/</g,'&lt;') + '</span>' +
+                   '<button data-del="' + i + '" title="شيل الملف">✕</button></div>' +
+                   '<div class="fbot"><span class="meta">' + (f.pages||0) + ' صفحة · ' + fmtSize(f.size) + '</span>' +
+                   '<select class="gsel' + (auto ? ' auto' : '') + (f.grade ? '' : ' need') + '" data-g="' + i + '" title="' + (auto ? 'الصف اتحدد تلقائي من اسم الملف' : (f.grade ? 'اختار صف الملف' : 'الملف ده لسه من غير صف')) + '">' + gopts + '</select></div>';
     li.querySelector('.nm').addEventListener('click', () => openFromList(i));
+    const gs = li.querySelector('select[data-g]');
+    if (gs){
+      gs.addEventListener('click', ev => ev.stopPropagation());
+      gs.addEventListener('change', () => {
+        const ff = state.files[i]; if (!ff) return;
+        ff.grade = gs.value || ''; ff.autoGrade = false;
+        gs.classList.remove('auto'); gs.classList.toggle('need', !ff.grade);
+        renderGradeUI(); saveState(); saveProjectSoon(300);
+        if (state.docName === ff.name){
+          if (ff.grade) activateGrade(ff.grade, { fromFile:true });
+          else renderOwnerBar();
+        }
+        toast('الملف «' + ff.name + '» → ' + (ff.grade ? gradeName(ff.grade) : 'بدون صف'));
+      });
+    }
     li.querySelector('button[data-del]').addEventListener('click', ev => { ev.stopPropagation(); removeFile(i); });
     ul.appendChild(li);
   });
@@ -2156,7 +2743,8 @@ async function addFiles(list){
       const d = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
       pages = d.numPages; try{ d.destroy(); }catch(_){}
     }catch(err){ alert('مش قادر أقرأ الملف: ' + f.name); continue; }
-    const rec = { id: uid(), name: f.name, bytes, pages, size: f.size, hash: newHash };
+    const rec = { id: uid(), name: f.name, bytes, pages, size: f.size, hash: newHash,
+                  grade: detectGrade(f.name), autoGrade: true };
     const dup = state.files.findIndex(x => x.name === f.name);
     if (dup >= 0){
       const old = state.files[dup];
@@ -2184,7 +2772,11 @@ async function addFiles(list){
 async function openFromList(i){
   const f = state.files[i]; if (!f) return;
   await openPdf(f.bytes.slice(0), f.name);
-  renderFileList();
+  /* التصميم اللي على الشاشة بيتبع صف الملف — مش بينقل تصميم من ملف لملف */
+  if (f.grade && (state.gradeId || '') !== f.grade){
+    activateGrade(f.grade, { fromFile:true });
+  }
+  renderFileList(); renderOwnerBar();
 }
 async function removeFile(i){
   const was = state.files[i];
@@ -2230,6 +2822,7 @@ async function openPdf(buf, name){
     state.pageSizes.push({ w:v.width, h:v.height });
   }
   document.getElementById('docName').textContent = name + ' — ' + state.pageCount + ' صفحة';
+  try{ renderOwnerBar(); }catch(_){}
   const fn = document.getElementById('fileName'); if (fn) fn.textContent = '📄 ' + name + ' — ' + state.pageCount + ' صفحة';
   document.getElementById('empty').classList.add('hidden');
   pageWrap.classList.remove('hidden');
@@ -2281,7 +2874,7 @@ function renderOverlayPNG(pxW, pxH, teacher, pageNum){
 }
 
 function activeKey(pageNum){
-  return state.elements.filter(e => elActive(e, pageNum)).map(e => e.id).sort().join('|');
+  return curEls().filter(e => elActive(e, pageNum)).map(e => e.id).sort().join('|');
 }
 
 async function stampTeacher(srcBytes, teacher, onPage){
@@ -2333,7 +2926,7 @@ function downloadBytes(bytes, name, mime){
 }
 
 /* ===== لوحة التقدّم: فتح / قفل / خطأ ===== */
-let PG_CANCEL = false, PG_RUN = null;
+let PG_CANCEL = false, PG_RUN = null, PG_NONGRADE = [], PG_GRADES = [], PG_SAVELINE = '';
 
 function pgEls(){
   return {
@@ -2509,23 +3102,24 @@ function pgRenderResults(){
   box.innerHTML = '';
   const head = document.createElement('div');
   head.className = 'muted small';
-  head.textContent = res.length + ' ملف جاهز للتحميل:';
+  const savedN = res.filter(r => r.saved).length;
+  head.textContent = PG_SAVELINE
+    ? (PG_SAVELINE + ' — تحميل يدوي لو حبيت:')
+    : (savedN ? (savedN + ' ملف اتحفظ في فولدر «' + (outDirName || 'التصدير') + '» — تحميل يدوي لو حبيت:') : (res.length + ' ملف جاهز للتحميل:'));
   box.appendChild(head);
   res.forEach((r, i) => {
     const row = document.createElement('div'); row.className = 'pgres';
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = (i+1) + ') ' + r.name; nm.title = r.name;
-    const sz = document.createElement('span'); sz.className = 'muted'; sz.textContent = fmtSize(r.bytes.length);
-    const dl = document.createElement('button'); dl.className = 'mini'; dl.type = 'button'; dl.textContent = '⬇ تحميل';
-    dl.addEventListener('click', () => downloadBytes(r.bytes, r.name));
-    row.appendChild(nm); row.appendChild(sz); row.appendChild(dl);
+    const sz = document.createElement('span'); sz.className = 'muted'; sz.textContent = (r.grade ? r.grade + ' · ' : '') + fmtSize(r.bytes.length);
+    row.appendChild(nm); row.appendChild(sz);
     box.appendChild(row);
   });
   if (acts){
     acts.style.display = 'flex';
     const z = document.getElementById('pgZip');
     if (z){
-      z.style.display = res.length > 1 ? '' : 'none';
-      z.textContent = '⬇ تحميل الكل (ZIP — ' + res.length + ' ملف)';
+      z.style.display = '';
+      z.textContent = '⬇ حمّل الكل (' + res.length + ' ملف — ZIP بضغطة واحدة)';
     }
   }
 }
@@ -2540,7 +3134,7 @@ function pgDownloadZip(){
 function exportInputs(){
   const teachers = state.teachers.filter(t => (t.name||'').trim());
   const files = state.files.length
-    ? state.files.map(f => ({ name: f.name, bytes: f.bytes }))
+    ? state.files.map(f => ({ name: f.name, bytes: f.bytes, grade: f.grade || '' }))
     : (state.pdfBytes ? [{ name: state.docName, bytes: state.pdfBytes }] : []);
   return { files, teachers };
 }
@@ -2549,6 +3143,13 @@ async function runExport(){
   const { files, teachers } = exportInputs();
   if (!files.length) return alert('ضيف ملف PDF الأول من تبويب الرئيسية.');
   if (!teachers.length) return alert('أضف معلمًا واحدًا على الأقل.');
+  const missing = state.files.filter(f => !f.grade);
+  if (missing.length){
+    const nm = missing.slice(0, 5).map(f => '• ' + f.name).join('\n') + (missing.length > 5 ? '\n• …' : '');
+    const go = confirm('فيه ' + missing.length + ' ملف من ' + state.files.length + ' لسه من غير صف:\n' + nm +
+      '\n\nالملفات دي هتتصدّر بالتصميم العام (مش بتنسيق صف).\n\n«موافق» = كمّل بالتصميم العام.\n«إلغاء» = أرجع أحدد الصفوف الأول.');
+    if (!go){ showPane('home'); renderFileList(); toast('حدد صف كل ملف الأول — القايمة في «الرئيسية»'); return; }
+  }
   const btn = document.getElementById('btnExport');
   if (btn){ btn.disabled = true; btn.textContent = '⏳ بيصدّر…'; }
   try{
@@ -2624,6 +3225,15 @@ async function exportSet(files, teachers, opts){
   const plan = planExportNames(files, teachers);
   const total = plan.length;
   let done = 0, failed = [], bytesTotal = 0, pagesAll = 0, pagesDone = 0;
+  const noGrade = [];
+  try{ saveCurrentGrade(); }catch(_){}
+  const gradesUsed = new Set();
+  let savedToDir = 0, USE_DIR = false;
+  const dirFails = [];
+  if (outDir){
+    USE_DIR = await ensureDirPerm();
+    if (!USE_DIR) toast(DIR_WHY || 'الصلاحية على فولدر التصدير مقفولة — هيتحمّل عادي', 3200);
+  }
   PG_RESULTS = [];
   pgOpen();
   const paint = () => {
@@ -2645,16 +3255,29 @@ async function exportSet(files, teachers, opts){
         if (fsub) fsub.textContent = 'بجهّز الملف…';
         if (fbar) fbar.style.width = '0%';
         try{
-          const bytes = await stampTeacher(f.bytes, t, (i, n) => {
-            pagesAll = n; pagesDone = i;
-            const fp = Math.round(i / Math.max(n,1) * 100);
-            if (fbar) fbar.style.width = fp + '%';
-            if (fsub) fsub.textContent = 'صفحة ' + i + ' من ' + n + ' — ' + fp + '%';
-            paint();
-          });
+          const dsn = designForFile(f);
+          if (!dsn) noGrade.push(f.name);
+          else gradesUsed.add(dsn.name);
+          const prevDesign = DESIGN;
+          DESIGN = dsn ? { elements: dsn.elements, excluded: dsn.excluded } : null;
+          let bytes;
+          try{
+            bytes = await stampTeacher(f.bytes, t, (i, n) => {
+              pagesAll = n; pagesDone = i;
+              const fp = Math.round(i / Math.max(n,1) * 100);
+              if (fbar) fbar.style.width = fp + '%';
+              if (fsub) fsub.textContent = 'صفحة ' + i + ' من ' + n + ' — ' + fp + '%';
+              paint();
+            });
+          } finally { DESIGN = prevDesign; }
           bytesTotal += bytes.length;
-          PG_RESULTS.push({ name: fileName, bytes: bytes });
-          if (fsub) fsub.textContent = 'تم — جاهز للتحميل';
+          const rec = { name: fileName, bytes: bytes, grade: dsn ? dsn.name : 'التصميم العام', saved:false };
+          if (USE_DIR){
+            try{ await writeOut(fileName, bytes); rec.saved = true; savedToDir++; }
+            catch(e2){ dirFails.push(fileName + ' — ' + dirErrReason(e2)); }
+          }
+          PG_RESULTS.push(rec);
+          if (fsub) fsub.textContent = rec.saved ? ('اتحفظ في ' + (outDirName || 'الفولدر')) : 'تم — جاهز للتحميل';
           await new Promise(r => setTimeout(r, 120));
         }catch(err){
           if (PG_CANCEL || (err && err.__cancel)) break outer;
@@ -2676,9 +3299,21 @@ async function exportSet(files, teachers, opts){
     pgFinish(false, 'اتلغى قبل ما يخلص.');
     return;
   }
+  let saveLine;
+  if (savedToDir) saveLine = 'اتحفظ ' + savedToDir + ' ملف في فولدر «' + (outDirName || 'التصدير') + '»';
+  else if (!window.showDirectoryPicker) saveLine = 'المتصفح ده مش بيدعم الحفظ التلقائي في فولدر — استخدم زرار التحميل';
+  else if (outDir && !USE_DIR) saveLine = 'فولدر «' + (outDirName || '') + '»: ' + (DIR_WHY || 'الصلاحية مقفولة') + ' — حمّل الكل من الزرار تحت';
+  else saveLine = 'مفيش فولدر متحدد — الملفات جاهزة للتحميل يدوي';
+  PG_SAVELINE = saveLine;
   if (status){
-    status.textContent = (total - failed.length) + ' من ' + total + ' جاهز (' + (bytesTotal/1048576).toFixed(1) + ' م.ب) في ' + secs + ' ثانية' + (failed.length ? ' — فشل: ' + failed.length : '');
+    status.textContent = saveLine + ' — ' + (total - failed.length) + ' من ' + total + ' جاهز (' + (bytesTotal/1048576).toFixed(1) + ' م.ب) في ' + secs + ' ثانية' + (failed.length ? ' — فشل: ' + failed.length : '') + (dirFails.length ? ' — مش اتحفظ: ' + dirFails.length : '');
+    if (dirFails.length) failed = failed.concat(dirFails);
     status.title = failed.length ? failed.join(' | ') : status.textContent;
+  }
+  PG_NONGRADE = noGrade.slice();
+  PG_GRADES = Array.from(gradesUsed);
+  if (noGrade.length && status){
+    status.textContent += ' — ⚠️ ' + noGrade.length + ' ملف بالتصميم العام: ' + noGrade.join('، ');
   }
   const okCount = total - failed.length;
   pgFinish(failed.length === 0, failed.length ? ('فشل ' + failed.length + ' ملف من ' + total + ':\n' + failed.join('\n') + '\n' + (okCount ? 'الملفات التانية جاهزة للتحميل تحت — أو اضغط «تصدير تاني».' : 'مفيش ملفات جاهزة — صلّح السبب واضغط «تصدير تاني».')) : '');
@@ -2764,6 +3399,24 @@ function renderPresetList(){
     const list2 = loadPresets(); list2.splice(+b.dataset.del,1); storePresets(list2); renderPresetList();
   }));
 }
+document.getElementById('btnGradeCopy').addEventListener('click', () => {
+  const from = document.getElementById('gradeCopyFrom').value;
+  if (!from) return alert('اختار الصف اللي عايز تنسخ منه.');
+  const sl = gradeSlot(from);
+  if (!sl || !Array.isArray(sl.elements) || !sl.elements.length) return alert('الصف ده لسه من غير تنسيق.');
+  const to = state.gradeId || '';
+  const toName = to ? gradeName(to) : 'التصميم العام';
+  if (!confirm('هتنسخ تنسيق «' + gradeName(from) + '» على «' + toName + '». تحب تكمّل؟')) return;
+  state.elements = sanitizeEls(cloneEls(sl.elements));
+  state.excluded = sl.excluded || '';
+  state.grades[to] = { elements: cloneEls(state.elements), excluded: state.excluded, at: Date.now() };
+  syncExcludeInput(); renderGradeUI(); renderFileList(); renderLayersList(); renderToolbar();
+  drawPreviewOverlay(); layoutHits(); saveState();
+  try{ undoStack = []; redoStack = []; updateUndoBtns(); }catch(_){}
+  const st = document.getElementById('status');
+  if (st) st.textContent = 'اتنسخ تنسيق «' + gradeName(from) + '» على «' + toName + '».';
+});
+
 document.getElementById('btnSavePreset').addEventListener('click', () => {
   const inp = document.getElementById('presetName');
   const name = (inp.value || '').trim();
@@ -2834,7 +3487,16 @@ function saveState(){
   mark();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try{ localStorage.setItem('bookletDesigner_v2', JSON.stringify({ elements: state.elements, teachers: state.teachers, excluded: state.excluded, batchTag: state.batchTag || '' })); }catch(e){}
+    try{
+      saveCurrentGrade();
+      if (state.gradeId && !state._skipSaveToast && Date.now() - lastSaveToast > 5000){
+        lastSaveToast = Date.now();
+        toast('اتحفظ في تنسيق ' + gradeName(state.gradeId), 1300);
+      }
+      state._skipSaveToast = false;
+      localStorage.setItem('bookletDesigner_v2', JSON.stringify({ elements: state.elements, teachers: state.teachers,
+        excluded: state.excluded, batchTag: state.batchTag || '', grades: state.grades, gradeId: state.gradeId || '' }));
+    }catch(e){}
     saveProjectSoon();
   }, 400);
 }
@@ -2847,6 +3509,14 @@ function loadState(){
     if (Array.isArray(o.teachers) && o.teachers.length) state.teachers = o.teachers;
     if (typeof o.excluded === 'string') state.excluded = o.excluded;
     if (typeof o.batchTag === 'string'){ state.batchTag = o.batchTag; const bt = document.getElementById('batchTag'); if (bt) bt.value = o.batchTag; }
+    if (o.grades && typeof o.grades === 'object'){
+      state.grades = {};
+      for (const k in o.grades){
+        const sl = o.grades[k];
+        if (sl && Array.isArray(sl.elements)) state.grades[k] = { elements: sanitizeEls(sl.elements), excluded: sl.excluded || '', at: sl.at || 0 };
+      }
+    }
+    if (typeof o.gradeId === 'string') state.gradeId = o.gradeId;
     syncExcludeInput();
     state.elements.forEach(el => { if (el.font && el.font.startsWith('UF_') && !state.fonts.some(f => f.family === el.font)) delete el.font; });
   }catch(e){}
@@ -2861,10 +3531,12 @@ function showPane(tab){
     state.section = tab;
     const dt = document.getElementById('designTitle');
     if (dt) dt.textContent = tab === 'cover' ? 'تنسيق الغلاف (صفحة ١)' : 'تنسيق الصفحات الداخلية';
+    applyGradeToUI();
     const want = tab === 'cover' ? 0 : (state.pageCount > 1 ? 1 : 0);
     if (state.pdfDoc && state.pageIndex !== want){ state.pageIndex = want; updatePageLabel(); renderPage(); }
   }
   if (tab === 'export') renderTeachers();
+  if (tab === 'grades') renderGradeUI();
 }
 document.querySelectorAll('#rail button').forEach(b => b.addEventListener('click', () => showPane(b.dataset.tab)));
 
@@ -3587,6 +4259,8 @@ function wireColorSwatch(btn, getter){
   );
   await initFont();
   await restoreAssets();
+  await loadOutDir();
+  renderOutDirUI();
   loadState();
   try{ await ensureDesignFonts(); }catch(_){}
   renderTeachers();
@@ -3597,6 +4271,9 @@ function wireColorSwatch(btn, getter){
   updateUndoBtns();
   renderFontList();
   renderLayersList();
+  renderGradeUI();
+  renderFileList();
+  renderOwnerBar();
   document.getElementById('empty').classList.remove('hidden');
   try{
     const p = await readProject();
