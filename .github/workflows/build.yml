@@ -15,12 +15,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restore app HTML
-        shell: pwsh
-        run: |
-          python -c "import base64,gzip,glob; parts=sorted(glob.glob('app.b64.part*')); data=''.join(open(p,encoding='utf-8').read() for p in parts); open('src/booklet-designer.html','wb').write(gzip.decompress(base64.b64decode(data)))"
-          Get-Item src/booklet-designer.html | Select-Object Name, Length
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
