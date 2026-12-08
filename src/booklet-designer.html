@@ -477,13 +477,14 @@
 
 
       <div class="card">
-        <h3><span class="n">٦</span> نقل الإعدادات</h3>
+        <h3><span class="n">٦</span> نقل الإعدادات <span class="muted" style="font-weight:600;font-size:.72rem">v25</span></h3>
         <div style="display:flex; flex-wrap:wrap; gap:8px">
           <button id="btnExportCfg" class="mini">⬇️ تصدير الإعدادات</button>
           <button id="btnImportCfg" class="mini">⬆️ استيراد إعدادات</button>
           <input type="file" id="cfgInput" accept=".json,application/json" hidden>
         </div>
-        <p class="muted small" style="margin:8px 0 0">ملف واحد فيه التصميم، المعلمين، الخطوط المرفوعة، الصور، الصفحات المستثناة، والدقة والضغط — ينفع تنقله لجهاز أو متصفح تاني.</p>
+        <p class="muted small" style="margin:8px 0 0">ملف واحد فيه التسعة صفوف كلهم + التصميم العام، ربط كل ملف بصفه، التصميم اللي بتشتغل عليه، المعلمين، إعدادات التصدير، وبايتات كل خط مستخدم، والصور — ينقله لجهاز أو متصفح تاني، أو لنسخة الموبايل.</p>
+        <p class="muted small" style="margin:6px 0 0">ملفات الإعدادات القديمة (نسخة ١) بتتقري عادي وبتتحوّل للتصميم العام.</p>
         <div id="cfgStatus" class="muted small" style="margin-top:6px"></div>
       </div>
     </section>
@@ -860,6 +861,7 @@ async function saveProjectNow(){
       elements: state.elements, teachers: state.teachers,
       excluded: state.excluded || '', dpi: state.dpi || 300,
       grades: state.grades, gradeId: state.gradeId || '',
+      fileGrades: state.fileGrades || { byHash:{}, byName:{} },
       filesMeta: metas,
       filesSkipped: tooBig,
       skippedNames: tooBig ? state.files.map(f => f.name) : [],
@@ -902,6 +904,9 @@ async function resumeProject(p){
     }
   }
   if (typeof p.gradeId === 'string') state.gradeId = p.gradeId;
+  if (p.fileGrades && typeof p.fileGrades === 'object'){
+    state.fileGrades = { byHash: p.fileGrades.byHash || {}, byName: p.fileGrades.byName || {} };
+  }
   if (p.dpi) state.dpi = p.dpi;
   syncExcludeInput();
   state.files = [];
@@ -1097,7 +1102,8 @@ const state = {
   pdfDoc: null,
   files: [],       // الملفات المضافة: {id,name,bytes,pages,size,grade}
   grades: {},      // تنسيق كل صف: { 'g1': {elements:[], excluded:''}, ... , '': التصميم العام }
-  gradeId: ''      // الصف اللي بيتصمم دلوقتي ('' = التصميم العام)
+  gradeId: '',     // الصف اللي بيتصمم دلوقتي ('' = التصميم العام)
+  fileGrades: { byHash:{}, byName:{} }   // v25: ربط الملفات بالصفوف اللي جه من ملف الإعدادات
 };
 
 /* ================= الصفوف (٩ صفوف) ================= */
@@ -2743,8 +2749,11 @@ async function addFiles(list){
       const d = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
       pages = d.numPages; try{ d.destroy(); }catch(_){}
     }catch(err){ alert('مش قادر أقرأ الملف: ' + f.name); continue; }
+    /* v25: لو الملف ده كان مربوط بصف في الإعدادات المستوردة، الربط بيفضل زي ما هو */
+    const bound = lookupFileGrade(newHash, f.name);
     const rec = { id: uid(), name: f.name, bytes, pages, size: f.size, hash: newHash,
-                  grade: detectGrade(f.name), autoGrade: true };
+                  grade: bound ? (bound.grade || '') : detectGrade(f.name),
+                  autoGrade: bound ? (bound.autoGrade !== false) : true };
     const dup = state.files.findIndex(x => x.name === f.name);
     if (dup >= 0){
       const old = state.files[dup];
@@ -3259,7 +3268,10 @@ async function exportSet(files, teachers, opts){
           if (!dsn) noGrade.push(f.name);
           else gradesUsed.add(dsn.name);
           const prevDesign = DESIGN;
-          DESIGN = dsn ? { elements: dsn.elements, excluded: dsn.excluded } : null;
+          /* v25: الملف اللي ملوش صف بيتصدّر بالتصميم العام — مش بالصف اللي على الشاشة */
+          const gen = state.grades[''] || null;
+          DESIGN = dsn ? { elements: dsn.elements, excluded: dsn.excluded }
+                       : { elements: (gen && Array.isArray(gen.elements)) ? gen.elements : [], excluded: (gen && gen.excluded) || '' };
           let bytes;
           try{
             bytes = await stampTeacher(f.bytes, t, (i, n) => {
@@ -3495,7 +3507,8 @@ function saveState(){
       }
       state._skipSaveToast = false;
       localStorage.setItem('bookletDesigner_v2', JSON.stringify({ elements: state.elements, teachers: state.teachers,
-        excluded: state.excluded, batchTag: state.batchTag || '', grades: state.grades, gradeId: state.gradeId || '' }));
+        excluded: state.excluded, batchTag: state.batchTag || '', grades: state.grades, gradeId: state.gradeId || '',
+        fileGrades: state.fileGrades || { byHash:{}, byName:{} } }));
     }catch(e){}
     saveProjectSoon();
   }, 400);
@@ -3517,6 +3530,9 @@ function loadState(){
       }
     }
     if (typeof o.gradeId === 'string') state.gradeId = o.gradeId;
+    if (o.fileGrades && typeof o.fileGrades === 'object'){
+      state.fileGrades = { byHash: o.fileGrades.byHash || {}, byName: o.fileGrades.byName || {} };
+    }
     syncExcludeInput();
     state.elements.forEach(el => { if (el.font && el.font.startsWith('UF_') && !state.fonts.some(f => f.family === el.font)) delete el.font; });
   }catch(e){}
@@ -3744,7 +3760,13 @@ document.getElementById('tOutlineWN').addEventListener('input', e => { const el=
   document.getElementById('tOutlineWV').textContent = v;
   afterStyle(true); });
 
-/* ===== تصدير واستيراد الإعدادات ===== */
+/* ===== v25: تصدير واستيراد الإعدادات (نسخة ٢) =====
+   الملف بيشيل: التسعة صفوف كلهم + التصميم العام، ربط كل ملف بصفه، التصميم النشط،
+   المعلمين، إعدادات التصدير، وبايتات كل خط مستخدم فعلاً، والصور.
+   بيقرا كمان ملفات النسخة ١ القديمة ويحوّلها للتصميم العام. */
+const CFG_VERSION = 2;
+function cfgGradeIds(){ return GRADES.map(g => g.id).concat(['']); }
+
 function bufToB64(buf){
   const bytes = new Uint8Array(buf);
   let bin = '';
@@ -3762,51 +3784,173 @@ function todayStamp(){
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 }
+
+/* كل عيلة خط مستخدمة في أي صف أو في التصميم العام (Cairo المضمّن موجود في النسختين) */
+function collectUsedFonts(){
+  const used = new Set();
+  const scan = els => {
+    for (const el of (els || [])){
+      const fam = el && el.font;
+      if (!fam || fam === FONT_NAME || used.has(fam)) continue;
+      used.add(fam);
+    }
+  };
+  scan(state.elements);
+  for (const k in state.grades) scan(state.grades[k] && state.grades[k].elements);
+  return used;
+}
+
 async function exportSettings(){
   const btn = document.getElementById('btnExportCfg');
   if (btn) btn.disabled = true;
+  const st = document.getElementById('cfgStatus');
   try{
-    let fonts = [], images = [];
-    try{ fonts = await dbAll('fonts'); }catch(_){}
-    try{ images = await dbAll('images'); }catch(_){}
+    saveCurrentGrade();   /* الصف اللي على الشاشة بيتحفظ جوه state.grades قبل التصدير */
+    let dbFonts = []; try{ dbFonts = await dbAll('fonts'); }catch(_){}
+    let dbImages = []; try{ dbImages = await dbAll('images'); }catch(_){}
+
+    /* الخطوط: بايتات كل خط مستخدم فعلاً — مش الاسم بس، عشان الموبايل يرسم بيه بالظبط */
+    const fonts = [], missingFonts = [];
+    for (const fam of collectUsedFonts()){
+      const rec = dbFonts.find(f => f && f.family === fam);
+      let b64 = '', nm = fam;
+      const known = state.fonts.find(f => f && f.family === fam);
+      if (known && known.name) nm = known.name;
+      if (rec && rec.buf){ b64 = bufToB64(rec.buf); nm = rec.name || nm; }
+      else {
+        const bm = bundledMeta(fam);
+        if (bm && bm.b64){ b64 = bm.b64; nm = bm.name || nm; }
+      }
+      if (!b64){ missingFonts.push(nm); continue; }
+      fonts.push({ family: fam, name: nm, b64: b64 });
+    }
+
+    /* الصور: اللي التصميم بيستخدمها أساسًا، والباقي لو الحجم سمح */
+    const usedImg = new Set();
+    const scanImg = els => { for (const el of (els || [])) if (el && el.type === 'image' && el.img) usedImg.add(el.img); };
+    scanImg(state.elements);
+    for (const k in state.grades) scanImg(state.grades[k] && state.grades[k].elements);
+    const images = [];
+    let imgLen = 0;
+    for (const it of dbImages){
+      const need = usedImg.has(it.id);
+      const sz = (it.data || '').length;
+      if (!need && imgLen + sz > 6 * 1024 * 1024) continue;
+      images.push({ id: it.id, name: it.name || 'صورة', data: it.data });
+      imgLen += sz;
+    }
+
+    /* التسعة صفوف كلهم + العام — حتى الفاضي بيتصدّر فاضي، فالاستيراد بيرجّع نفس الشكل */
+    const grades = {};
+    let withDesign = 0;
+    for (const gid of cfgGradeIds()){
+      const sl = state.grades[gid];
+      const els = (sl && Array.isArray(sl.elements)) ? cloneEls(sl.elements) : [];
+      if (els.length) withDesign++;
+      grades[gid] = { elements: els, excluded: (sl && sl.excluded) || '' };
+    }
+
     const cmp = document.getElementById('compress');
     const payload = {
       app: 'booklet-designer',
-      version: 1,
+      version: CFG_VERSION,
       exported_at: new Date().toISOString(),
-      design: { elements: state.elements, excluded: state.excluded || '' },
-      teachers: state.teachers,
+      grades: grades,
+      activeGrade: state.gradeId || '',
+      fileGrades: state.files.map(f => ({ name: f.name, hash: f.hash || '', grade: f.grade || '', autoGrade: f.autoGrade !== false })),
+      teachers: state.teachers.map(t => ({ name: t.name || '', phone: t.phone || '', title: t.title || '', watermark: t.watermark || '' })),
       settings: { dpi: state.dpi || 300, compress: !!(cmp && cmp.checked), batchTag: state.batchTag || '' },
-      fonts: fonts.map(f => ({ family: f.family, name: f.name, b64: bufToB64(f.buf) })),
-      images: images.map(i => ({ id: i.id, name: i.name, data: i.data }))
+      fonts: fonts,
+      images: images
     };
-    const json = JSON.stringify(payload);
-    downloadBytes(json, 'booklet-settings-' + todayStamp() + '.json', 'application/json');
-    const st = document.getElementById('cfgStatus');
-    if (st) st.textContent = 'تم تصدير الإعدادات (' + payload.fonts.length + ' خط، ' + payload.images.length + ' صورة).';
+    downloadBytes(JSON.stringify(payload), 'booklet-settings-' + todayStamp() + '.json', 'application/json');
+    if (st) st.textContent = 'تم تصدير الإعدادات: ' + withDesign + ' تصميم من ٩ صفوف + التصميم العام، '
+      + payload.fileGrades.length + ' ملف مربوط بصفه، ' + fonts.length + ' خط مضمّن، ' + images.length + ' صورة.'
+      + (missingFonts.length ? (' ⚠️ خطوط مش لاقي بايتاتها: ' + missingFonts.join('، ') + ' — العناصر اللي بتستخدمها هتطلع بخط تاني على الموبايل.') : '');
   }catch(err){
     console.error(err);
     alert('حصلت مشكلة وانا بصدّر الإعدادات: ' + err.message);
   }finally{ if (btn) btn.disabled = false; }
 }
+
+/* ربط الملف بصفه بعد الاستيراد: بالبصمة الأول، وبعدين بالاسم */
+function lookupFileGrade(hash, name){
+  const m = state.fileGrades || {};
+  if (hash && m.byHash && m.byHash[hash]) return m.byHash[hash];
+  const k = String(name || '').toLowerCase();
+  if (k && m.byName && m.byName[k]) return m.byName[k];
+  return null;
+}
+
 async function importSettingsFile(file){
   let p = null;
-  try{ p = JSON.parse(await file.text()); }catch(e){ return alert('الملف مش مقروء. اختار ملف إعدادات بصيغة .json اللي طلع من البرنامج. مفيش أي حاجة اتغيرت.'); }
-  if (!p || p.app !== 'booklet-designer' || !p.design || !Array.isArray(p.design.elements)){
-    return alert('الملف ده مش ملف إعدادات من البرنامج. مفيش أي حاجة اتغيرت.');
+  try{ p = JSON.parse(await file.text()); }catch(e){
+    return alert('الملف مش مقروء. اختار ملف إعدادات بصيغة .json اللي طلع من البرنامج. مفيش أي حاجة اتغيرت.');
   }
-  if (!confirm('هيتم استبدال التصميم والمعلمين والخطوط والصور اللي عندك دلوقتي باللي في الملف. تحب تكمل؟')) return;
-  state.elements = sanitizeEls(JSON.parse(JSON.stringify(p.design.elements)));
-  state.excluded = (typeof p.design.excluded === 'string') ? p.design.excluded : '';
-  if (Array.isArray(p.teachers) && p.teachers.length){
-    state.teachers = p.teachers.map(t => ({ name: t.name || '', phone: t.phone || '', title: t.title || '', watermark: t.watermark || '' }));
+  if (!p || p.app !== 'booklet-designer') return alert('الملف ده مش ملف إعدادات من البرنامج. مفيش أي حاجة اتغيرت.');
+
+  const ver = +p.version || 1;
+  const grades = {};
+  let converted = false;
+  if (ver >= 2 && p.grades && typeof p.grades === 'object'){
+    for (const k in p.grades){
+      const sl = p.grades[k];
+      if (sl && Array.isArray(sl.elements)){
+        grades[k] = { elements: sanitizeEls(JSON.parse(JSON.stringify(sl.elements))), excluded: typeof sl.excluded === 'string' ? sl.excluded : '' };
+      }
+    }
+  } else if (p.design && Array.isArray(p.design.elements)){
+    /* نسخة ١: كان بيحفظ تصميم واحد بس → بنحوّله للتصميم العام */
+    grades[''] = { elements: sanitizeEls(JSON.parse(JSON.stringify(p.design.elements))), excluded: typeof p.design.excluded === 'string' ? p.design.excluded : '' };
+    converted = true;
+  } else {
+    return alert('الملف مفيهوش تصميمات. مفيش أي حاجة اتغيرت.');
   }
+
+  const nDesigns = Object.keys(grades).filter(k => grades[k].elements.length).length;
+  const fileGradesIn = Array.isArray(p.fileGrades) ? p.fileGrades.filter(r => r && r.name) : [];
+  const fontsIn = Array.isArray(p.fonts) ? p.fonts : [];
+  const imagesIn = Array.isArray(p.images) ? p.images : [];
+  const teachersIn = Array.isArray(p.teachers) ? p.teachers : [];
+  const msg = 'هيتم استبدال التصميم والمعلمين والخطوط والصور اللي عندك دلوقتي باللي في الملف.'
+    + '\n\nالملف فيه: ' + nDesigns + ' تصميم' + (converted ? ' (ملف نسخة قديمة — اتحوّل للتصميم العام)' : ' من ٩ صفوف + التصميم العام')
+    + '، ' + teachersIn.length + ' معلم، ' + fontsIn.length + ' خط، ' + imagesIn.length + ' صورة'
+    + (fileGradesIn.length ? ('، وربط ' + fileGradesIn.length + ' ملف بصفوفهم') : '') + '.\n\nنكمّل؟';
+  if (!confirm(msg)) return;
+
+  /* ١) الصفوف */
+  state.grades = {};
+  for (const k in grades){
+    state.grades[k] = { elements: sanitizeEls(cloneEls(grades[k].elements)), excluded: grades[k].excluded || '', at: Date.now() };
+  }
+  state._switching = true;
+  try{
+    const want = (typeof p.activeGrade === 'string') ? p.activeGrade : '';
+    let gid = (want && state.grades[want]) ? want : '';
+    if (!state.grades[gid]){
+      gid = Object.keys(state.grades).find(k => state.grades[k].elements.length) || '';
+    }
+    state.gradeId = gid;
+    const sl = state.grades[gid] || null;
+    state.elements = sl ? sanitizeEls(cloneEls(sl.elements)) : [];
+    state.excluded = sl ? (sl.excluded || '') : '';
+  } finally { state._switching = false; }
+  state.selectedId = null; state.selectedIds = [];
+
+  /* ٢) المعلمون */
+  if (teachersIn.length){
+    state.teachers = teachersIn.map(t => ({ name: t.name || '', phone: t.phone || '', title: t.title || '', watermark: t.watermark || '' }));
+  }
+
+  /* ٣) إعدادات التصدير */
   if (p.settings){
     if (p.settings.dpi){ state.dpi = +p.settings.dpi || 300; const d = document.getElementById('dpi'); if (d) d.value = String(state.dpi); }
     const c = document.getElementById('compress'); if (c) c.checked = !!p.settings.compress;
     if (typeof p.settings.batchTag === 'string'){ state.batchTag = p.settings.batchTag; const bt = document.getElementById('batchTag'); if (bt) bt.value = p.settings.batchTag; }
   }
-  for (const f of (p.fonts || [])){
+
+  /* ٤) الخطوط — بايتاتها جوه الملف، بتتسجّل من جديد على الجهاز ده */
+  for (const f of fontsIn){
     try{
       if (!f || !f.family || !f.b64) continue;
       const buf = b64ToBuf(f.b64);
@@ -3817,7 +3961,9 @@ async function importSettingsFile(file){
       try{ await dbPut('fonts', { family: f.family, name: f.name || f.family, buf }); }catch(_){}
     }catch(err){ console.warn('font import failed', f && f.name, err); }
   }
-  for (const it of (p.images || [])){
+
+  /* ٥) الصور */
+  for (const it of imagesIn){
     try{
       if (!it || !it.id || !it.data) continue;
       if (!state.savedImages.some(x => x.id === it.id)) state.savedImages.push({ id: it.id, name: it.name || 'صورة', data: it.data });
@@ -3827,18 +3973,38 @@ async function importSettingsFile(file){
       try{ await dbPut('images', { id: it.id, name: it.name || 'صورة', data: it.data }); }catch(_){}
     }catch(err){ console.warn('image import failed', err); }
   }
-  state.selectedId = null; state.selectedIds = [];
+
+  /* ٦) ربط الملفات بالصفوف */
+  state.fileGrades = { byHash: {}, byName: {} };
+  for (const r of fileGradesIn){
+    const entry = { grade: r.grade || '', autoGrade: r.autoGrade !== false };
+    if (r.hash) state.fileGrades.byHash[r.hash] = entry;
+    if (r.name) state.fileGrades.byName[String(r.name).toLowerCase()] = entry;
+  }
+  let rebound = 0;
+  for (const f of state.files){
+    const b = lookupFileGrade(f.hash, f.name);
+    if (b){ f.grade = b.grade || ''; f.autoGrade = b.autoGrade !== false; rebound++; }
+  }
+
+  /* ٧) تحديث الواجهة */
   syncExcludeInput();
   renderTeachers(); renderPreviewSelect(); renderFontList();
   try{ renderSavedImages(); }catch(_){}
+  try{ renderGradeUI(); }catch(_){}
+  try{ renderFileList(); }catch(_){}
   try{ renderLayersList(); }catch(_){}
   drawPreviewOverlay(); layoutHits(); renderToolbar();
   try{ renderInspector(); }catch(_){}
+  try{ renderOwnerBar(); }catch(_){}
   saveState();
+
   const st = document.getElementById('cfgStatus');
-  if (st) st.textContent = 'تم استيراد الإعدادات: ' + state.elements.length + ' عنصر، ' + state.teachers.length + ' معلم، ' + (p.fonts||[]).length + ' خط، ' + (p.images||[]).length + ' صورة.';
+  if (st) st.textContent = 'تم استيراد الإعدادات: ' + nDesigns + ' تصميم، ' + state.teachers.length + ' معلم، '
+    + fontsIn.length + ' خط، ' + imagesIn.length + ' صورة' + (rebound ? ('، واتربط ' + rebound + ' ملف بصفه') : '') + '.';
   alert('تم استيراد الإعدادات بنجاح.');
 }
+
 const bEC = document.getElementById('btnExportCfg');
 if (bEC) bEC.addEventListener('click', exportSettings);
 const bIC = document.getElementById('btnImportCfg');
@@ -4279,6 +4445,7 @@ function wireColorSwatch(btn, getter){
     const p = await readProject();
     if (p && ((p.filesMeta && p.filesMeta.length) || p.filesSkipped)) showResumeModal(p);
   }catch(_){}
+  window.__READY__ = true;
 })();
 
 /* ===== زراير «كمّل آخر شغل / ابدأ جديد» ===== */
