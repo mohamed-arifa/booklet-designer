@@ -452,11 +452,9 @@
           <label class="mode" id="modeExcelCard"><input type="radio" name="dmode" value="excel"><span class="ic">📊</span><span>من ملف إكسل</span></label>
         </div>
         <div id="manualPane">
-          <div class="field"><label>الاسم</label><input id="dName" type="text" placeholder="اسم المعلم"></div>
-          <div class="field"><label>رقم الهاتف</label><input id="dPhone" type="text" placeholder="01xxxxxxxxx"></div>
-          <div class="field"><label>عنوان الملزمة</label><input id="dTitle" type="text" placeholder="مذكرة اللغة الإنجليزية"></div>
-          <div class="field"><label>العلامة المائية</label><input id="dWm" type="text" placeholder="سيبه فاضي = اسم المعلم"></div>
-          <p class="muted small">اللي بتكتبه هنا بيتطبق على المعلم المختار في «معاينة» فوق. باقي المعلمين من تبويب التصدير.</p>
+          <div class="field" id="wmFieldWrap"><label>العلامة المائية</label><input id="dWm" type="text" placeholder="سيبه فاضي = اسم المعلم"></div>
+          <p class="muted small" id="dataHint">الاسم ورقم الهاتف من قائمة «المعلمون» فوق — اللي بتختاره من القائمة هو اللي بيتطبع، ومفيش مكان تاني بيتكتب فيه الاسم.</p>
+          <p class="muted small hidden" id="coverDataNote">وضع الأغلفة: الاسم ورقم الهاتف من قائمة «المعلمون» فوق، والغلاف من غير علامة مائية.</p>
         </div>
         <div id="excelPane" class="hidden">
           <button id="btnExcel" class="pick">📊 اختار ملف إكسل (xlsx / csv)</button>
@@ -2890,7 +2888,18 @@ document.getElementById('fontInput').addEventListener('change', async e => {
 });
 
 /* ================= المعلمون ================= */
+/* وضع الأغلفة: مفيش علامة مائية، فالخانة بتختفي وبيظهر تنبيه مكانها */
+function syncDataPane(){
+  const cover = (state.mode === 'cover');
+  const wm = document.getElementById('wmFieldWrap');
+  const hint = document.getElementById('dataHint');
+  const note = document.getElementById('coverDataNote');
+  if (wm) wm.classList.toggle('hidden', cover);
+  if (hint) hint.classList.toggle('hidden', cover);
+  if (note) note.classList.toggle('hidden', !cover);
+}
 function renderTeachers(){
+  try{ syncDataPane(); }catch(_){}
   const box = document.getElementById('teachers');
   box.innerHTML = '';
   state.teachers.forEach((t, i) => {
