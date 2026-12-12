@@ -43,15 +43,15 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
-          Copy-Item "src-tauri/target/release/booklet-designer.exe" "out/BookletDesigner.exe" -Force
+          Copy-Item "src-tauri/target/release/booklet-designer.exe" "out/PrintPdfArifa.exe" -Force
           $nsis = Get-ChildItem "src-tauri/target/release/bundle/nsis/*.exe" -ErrorAction SilentlyContinue
-          if ($nsis) { Copy-Item $nsis.FullName "out/BookletDesigner-Setup.exe" -Force }
+          if ($nsis) { Copy-Item $nsis.FullName "out/PrintPdfArifa-Setup.exe" -Force }
           Get-ChildItem out | Select-Object Name, Length | Format-Table
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BookletDesigner-windows
+          name: PrintPdfArifa-windows
           path: out/*
           if-no-files-found: error
 
@@ -63,6 +63,6 @@ jobs:
         run: |
           gh release view $env:GITHUB_REF_NAME *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $env:GITHUB_REF_NAME --title "Booklet Designer $env:GITHUB_REF_NAME" --notes "Booklet Designer $env:GITHUB_REF_NAME"
+            gh release create $env:GITHUB_REF_NAME --title "Print Pdf Arifa $env:GITHUB_REF_NAME" --notes "Print Pdf Arifa $env:GITHUB_REF_NAME"
           }
-          gh release upload $env:GITHUB_REF_NAME out/BookletDesigner.exe out/BookletDesigner-Setup.exe --clobber
+          gh release upload $env:GITHUB_REF_NAME out/PrintPdfArifa.exe out/PrintPdfArifa-Setup.exe --clobber
