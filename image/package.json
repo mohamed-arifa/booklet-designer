@@ -1,7 +1,7 @@
 {
   "name": "arifa-pdf-image",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.6",
   "description": "Arifa PDF Image (Tauri) — export A4 pages as images at a chosen DPI",
   "scripts": {
     "tauri": "tauri",
