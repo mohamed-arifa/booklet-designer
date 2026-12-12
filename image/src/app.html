@@ -2101,8 +2101,8 @@ async function renderPageNow(){
   const page = await state.pdfDoc.getPage(state.pageIndex+1);
   const vp0 = page.getViewport({ scale:1 });
   viewScale = fitScale(vp0.width, vp0.height) * zoomFactor;
-  const dpr = effDpr();
-  const vp = page.getViewport({ scale: viewScale * dpr });
+  /* المعاينة بنفس دقة نسخة الموبايل: 96 DPI — والتكبير/التصغير بيغيّر الحجم على الشاشة بس */
+  const vp = page.getViewport({ scale: 96 / 72 });
   pageCanvas.width = Math.round(vp.width);
   pageCanvas.height = Math.round(vp.height);
   pageCanvas.style.width = Math.round(vp0.width*viewScale) + 'px';
@@ -2146,9 +2146,8 @@ function relayoutZoom(){
   viewScale = fitScale(sz.w, sz.h) * zoomFactor;
   const cssW = Math.max(1, Math.round(sz.w*viewScale));
   const cssH = Math.max(1, Math.round(sz.h*viewScale));
-  const dpr = effDpr();
   pageCanvas.style.width = cssW+'px'; pageCanvas.style.height = cssH+'px';
-  overlayCanvas.width = Math.round(cssW*dpr); overlayCanvas.height = Math.round(cssH*dpr);
+  overlayCanvas.width = Math.round(sz.w * 96 / 72); overlayCanvas.height = Math.round(sz.h * 96 / 72);
   overlayCanvas.style.width = cssW+'px'; overlayCanvas.style.height = cssH+'px';
   pageWrap.style.width = cssW+'px'; pageWrap.style.height = cssH+'px';
   drawPreviewOverlay(); layoutHits(); updateZoomUI();
