@@ -113,7 +113,13 @@
   .guide.v{width:1px; top:0; bottom:0}
   .guide.h{height:1px; right:0; left:0}
   #empty{position:absolute; color:var(--muted); text-align:center; margin-top:90px; font-size:1rem; line-height:2.1}
-  .trow{display:grid; grid-template-columns:1fr 1fr 26px; gap:6px; margin-bottom:6px}
+  .trow{display:grid; grid-template-columns:1fr 1fr 1fr 26px; gap:6px; margin-bottom:6px}
+  .improw{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:8px 0 4px; font-size:.8rem; color:var(--txt)}
+  .improw .impcnt{margin-inline-start:auto; font-size:.74rem; color:var(--muted)}
+  .improw .impbar{flex-basis:100%; height:3px; border-radius:2px; background:rgba(0,0,0,.08); overflow:hidden}
+  .improw .impbar>i{display:block; height:100%; width:0%; background:var(--accent, #6b3fd4); transition:width .18s linear}
+  .spin{width:13px; height:13px; border-radius:50%; border:2px solid rgba(0,0,0,.12); border-top-color:var(--accent, #6b3fd4); animation:sp .8s linear infinite; display:inline-block}
+  @keyframes sp{to{transform:rotate(360deg)}}
   .trow input{background:#fbfaff; border:1px solid var(--line); color:var(--txt); border-radius:10px; padding:7px 9px; font-family:inherit; font-size:.78rem; min-width:0}
   .trow button{padding:0; font-size:.8rem}
   textarea{width:100%; background:#fbfaff; border:1px solid var(--line); color:var(--txt); border-radius:11px; padding:9px; font-family:inherit; font-size:.8rem; resize:vertical; margin-top:6px}
@@ -420,6 +426,12 @@
           <button id="btnOpen" class="pick">📂 اختار ملفات PDF (تقدر تختار أكتر من ملف)</button>
           <input type="file" id="fileInput" accept="application/pdf" multiple hidden>
           <p class="muted small" style="margin:8px 0 0">أو اسحب الملفات وارميهم هنا</p>
+        </div>
+        <div id="impRow" class="improw" style="display:none">
+          <span class="spin" aria-hidden="true"></span>
+          <span id="impTxt">جاري استيراد الملفات</span>
+          <span id="impCnt" class="impcnt"></span>
+          <div class="impbar"><i id="impBar"></i></div>
         </div>
         <ul id="fileList" class="flist"></ul>
         <div id="filesSummary" class="muted small" style="margin-top:8px">مفيش ملفات مضافة</div>
@@ -2910,12 +2922,13 @@ function renderTeachers(){
     row.innerHTML = `
       <input type="text" value="${(t.name||'').replace(/"/g,'&quot;')}" placeholder="الاسم" data-k="name" data-i="${i}">
       <input type="text" value="${(t.phone||'').replace(/"/g,'&quot;')}" placeholder="التليفون" data-k="phone" data-i="${i}">
+      <input type="text" value="${(t.watermark||'').replace(/"/g,'&quot;')}" placeholder="العلامة المائية (فاضي = الاسم)" data-k="watermark" data-i="${i}">
       <button class="mini" data-del="${i}">✕</button>`;
     box.appendChild(row);
   });
   box.querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
     state.teachers[+e.target.dataset.i][e.target.dataset.k] = e.target.value;
-    if (+e.target.dataset.i === previewIndex){ drawPreviewOverlay(); syncHits(); }
+    if (+e.target.dataset.i === previewIndex){ drawPreviewOverlay(); syncHits(); try{ syncDataPane(); }catch(_){} }
     renderPreviewSelect();
     saveState();
   }));
@@ -3046,7 +3059,21 @@ async function addFiles(list){
   const picked = Array.from(list || []).filter(f => /\.pdf$/i.test(f.name));
   if (!picked.length){ alert('اختار ملفات PDF بس.'); return; }
   const skipped = [];
+  /* مؤشر استيراد جوه كارت الملفات */
+  const impRow = document.getElementById('impRow'), impCnt = document.getElementById('impCnt'),
+        impBar = document.getElementById('impBar'), impTxt = document.getElementById('impTxt');
+  const busy = ['fileInput','btnExport'].map(id => document.getElementById(id)).filter(Boolean);
+  const setImp = (i, n) => {
+    if (!impRow) return;
+    impRow.style.display = 'flex';
+    if (impTxt) impTxt.textContent = 'جاري استيراد الملفات';
+    if (impCnt) impCnt.textContent = Math.min(i + 1, n) + ' من ' + n;
+    if (impBar) impBar.style.width = Math.round((i / Math.max(n, 1)) * 100) + '%';
+  };
+  busy.forEach(b => { b.disabled = true; });
+  let pickIdx = 0;
   for (const f of picked){
+    setImp(pickIdx, picked.length);
     const bytes = await f.arrayBuffer();
     const newHash = fileHash(bytes);
     let pages = 0;
@@ -3077,7 +3104,13 @@ async function addFiles(list){
         if (isCoverSlot(rec.grade) && rec.coverKind) setCoverKind(rec.grade, rec.coverKind);
         state.files.push(rec);
     }
+    pickIdx++;
+    setImp(pickIdx, picked.length);
+    await new Promise(r => setTimeout(r, 0));
   }
+  if (impBar) impBar.style.width = '100%';
+  if (impRow) impRow.style.display = 'none';
+  busy.forEach(b => { b.disabled = false; });
   if (skipped.length){
     const st = document.getElementById('status');
     if (st) st.textContent = 'اتجاهل ' + skipped.length + ' ملف لأن نفس الملف موجود بالفعل: ' + skipped.join('، ');
