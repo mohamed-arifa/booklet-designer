@@ -1,6 +1,6 @@
 [package]
 name = "arifa-pdf-image"
-version = "1.0.0"
+version = "1.0.6"
 description = "Arifa PDF Image"
 authors = ["Arifa"]
 edition = "2021"
