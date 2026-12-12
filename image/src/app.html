@@ -319,7 +319,7 @@
   <button id="btnDockSet" class="mini" title="الدقة والضغط">⚙️ إعدادات التصدير</button>
   <div id="dockSet" class="hidden">
     <div class="row"><label>الدقة</label>
-      <select id="pageDpi"><option value="200">200 DPI</option><option value="300" selected>300 DPI</option><option value="400">400 DPI</option><option value="600">600 DPI (أعلى — أبطأ)</option></select>
+      <select id="pageDpi"><option value="200" selected>200 DPI</option><option value="300">300 DPI</option><option value="400">400 DPI</option><option value="600">600 DPI (أعلى — أبطأ)</option></select>
     </div>
     <p class="muted small" style="margin:0 0 6px">الصفحة بتتصدّر صورة بالدقة اللي تختارها: الملف بيبقى أكبر بكتير، والنص مش هيتحدد ولا يتدوّر عليه بعد التصدير.</p>
     <div class="row" style="margin-bottom:6px"><label>اسم الدفعة</label><input id="batchTag" type="text" placeholder="اختياري — مثال: تصميم ٢"></div>
@@ -1127,7 +1127,7 @@ const state = {
   excluded: '',           // صفحات مستثناة: "1" أو "1,5" أو "2-4"
   dpi: 300,
   pageMode: 'page',    // نسخة الصور: الصفحة كلها صورة دايمًا — مفيش وضع طبقة
-  pageDpi: 300,        // دقة تصدير الصفحة
+  pageDpi: 200,        /* الافتراضي 200 DPI */        // دقة تصدير الصفحة
   batchTag: '',
   pdfDoc: null,
   files: [],       // الملفات المضافة: {id,name,bytes,pages,size,grade}
@@ -3296,7 +3296,7 @@ function dataUrlToBytes(u){
 }
 
 async function rasterTeacher(srcBytes, teacher, onPage){
-  const dpi = Math.max(72, Math.min(1200, Math.round(+state.pageDpi || 300)));
+  const dpi = Math.max(72, Math.min(1200, Math.round(+state.pageDpi || 200)));
   const task = pdfjsLib.getDocument({ data: new Uint8Array(srcBytes).slice(0) });
   const src = await task.promise;
   const out = await PDFLib.PDFDocument.create();
@@ -3721,7 +3721,7 @@ function syncPageModeUI(){
   const pm = document.getElementById('pageMode');
   const pd = document.getElementById('pageDpi');
   if (pm && pm.value !== (isPage ? 'page' : 'layer')) pm.value = isPage ? 'page' : 'layer';
-  if (pd && +pd.value !== (+state.pageDpi || 300)) pd.value = String(+state.pageDpi || 300);
+  if (pd && +pd.value !== (+state.pageDpi || 200)) pd.value = String(+state.pageDpi || 200);
   if (row) row.classList.toggle('hidden', !isPage);
   if (note) note.classList.toggle('hidden', !isPage);
 }
@@ -4083,7 +4083,7 @@ function saveState(){
       localStorage.setItem('bookletDesigner_v2', JSON.stringify({ elements: state.elements, teachers: state.teachers,
         mode: state.mode || 'a4', a4Teachers: stashT('a4'), coverTeachers: stashT('cover'),
         excluded: state.excluded, batchTag: state.batchTag || '', grades: state.grades, gradeId: state.gradeId || '',
-        pageMode: 'page', pageDpi: +state.pageDpi || 300,
+        pageMode: 'page', pageDpi: +state.pageDpi || 200,
         fileGrades: state.fileGrades || { byHash:{}, byName:{} } }));
     }catch(e){}
     saveProjectSoon();
