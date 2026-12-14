@@ -1,6 +1,6 @@
 [package]
 name = "booklet-designer"
-version = "1.6.0"
+version = "1.6.1"
 description = "Print Pdf Arifa 2 (desktop)"
 authors = ["Print Pdf Arifa"]
 edition = "2021"
