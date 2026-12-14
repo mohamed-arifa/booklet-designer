@@ -113,7 +113,7 @@
   .guide.v{width:1px; top:0; bottom:0}
   .guide.h{height:1px; right:0; left:0}
   #empty{position:absolute; color:var(--muted); text-align:center; margin-top:90px; font-size:1rem; line-height:2.1}
-  .trow{display:grid; grid-template-columns:1fr 1fr 26px; gap:6px; margin-bottom:6px}
+  .trow{display:grid; grid-template-columns:1fr 1fr 1fr 26px; gap:6px; margin-bottom:6px}
   .trow input{background:#fbfaff; border:1px solid var(--line); color:var(--txt); border-radius:10px; padding:7px 9px; font-family:inherit; font-size:.78rem; min-width:0}
   .trow button{padding:0; font-size:.8rem}
   textarea{width:100%; background:#fbfaff; border:1px solid var(--line); color:var(--txt); border-radius:11px; padding:9px; font-family:inherit; font-size:.8rem; resize:vertical; margin-top:6px}
@@ -897,7 +897,7 @@ async function resumeProject(p){
   if (!p) return;
   if (Array.isArray(p.elements) && p.elements.length) state.elements = sanitizeEls(JSON.parse(JSON.stringify(p.elements)));
   if (Array.isArray(p.teachers) && p.teachers.length){
-    state.teachers = p.teachers.map(t => ({ name:t.name||'', phone:t.phone||'', title:t.title||'', watermark:t.watermark||'' }));
+    state.teachers = p.teachers.map(t => ({ name:t.name||'', nameAr:t.nameAr||'', phone:t.phone||'', title:t.title||'', watermark:t.watermark||'' }));
   }
   if (typeof p.excluded === 'string') state.excluded = p.excluded;
   if (p.grades && typeof p.grades === 'object'){
@@ -1139,14 +1139,14 @@ const state = {
 /* ================= الصفوف (٩ صفوف) ================= */
 const GRADES = [
   { id:'g1', name:'Primary 1', ar:'أولى ابتدائي',  stage:'primary', n:1 },
-  { id:'g2', name:'Primary 2', ar:'تانية ابتدائي', stage:'primary', n:2 },
-  { id:'g3', name:'Primary 3', ar:'تالتة ابتدائي', stage:'primary', n:3 },
+  { id:'g2', name:'Primary 2', ar:'ثانية ابتدائي', stage:'primary', n:2 },
+  { id:'g3', name:'Primary 3', ar:'ثالثة ابتدائي', stage:'primary', n:3 },
   { id:'g4', name:'Primary 4', ar:'رابعة ابتدائي', stage:'primary', n:4 },
   { id:'g5', name:'Primary 5', ar:'خامسة ابتدائي', stage:'primary', n:5 },
   { id:'g6', name:'Primary 6', ar:'سادسة ابتدائي', stage:'primary', n:6 },
   { id:'g7', name:'Prep 1', ar:'أولى إعدادي',   stage:'prep',    n:1 },
-  { id:'g8', name:'Prep 2', ar:'تانية إعدادي',  stage:'prep',    n:2 },
-  { id:'g9', name:'Prep 3', ar:'تالتة إعدادي',  stage:'prep',    n:3 }
+  { id:'g8', name:'Prep 2', ar:'ثانية إعدادي',  stage:'prep',    n:2 },
+  { id:'g9', name:'Prep 3', ar:'ثالثة إعدادي',  stage:'prep',    n:3 }
 ];
 function gradeAr(id){ const g = gradeById(id); return g ? g.ar : ''; }
 /* أثناء التصدير: تصميم الصف اللي بيتصدّر دلوقتي بدل اللي على الشاشة */
@@ -1160,14 +1160,14 @@ function cloneEls(a){ return JSON.parse(JSON.stringify(a || [])); }
 /* ===== الأغلفة: 9 أغلفة A3، كل واحدة تصميمها المستقل — منفصلة تمامًا عن صفوف A4 ===== */
 const COVERS = [
   { id:'c1', name:'غلاف أولى ابتدائي',   ar:'غلاف 1 ابتدائي' },
-  { id:'c2', name:'غلاف تانية ابتدائي',  ar:'غلاف 2 ابتدائي' },
-  { id:'c3', name:'غلاف تالتة ابتدائي',  ar:'غلاف 3 ابتدائي' },
+  { id:'c2', name:'غلاف ثانية ابتدائي',  ar:'غلاف 2 ابتدائي' },
+  { id:'c3', name:'غلاف ثالثة ابتدائي',  ar:'غلاف 3 ابتدائي' },
   { id:'c4', name:'غلاف رابعة ابتدائي',  ar:'غلاف 4 ابتدائي' },
   { id:'c5', name:'غلاف خامسة ابتدائي',  ar:'غلاف 5 ابتدائي' },
   { id:'c6', name:'غلاف سادسة ابتدائي',  ar:'غلاف 6 ابتدائي' },
   { id:'c7', name:'غلاف أولى إعدادي',    ar:'غلاف أولى إعدادي' },
-  { id:'c8', name:'غلاف تانية إعدادي',   ar:'غلاف تانية إعدادي' },
-  { id:'c9', name:'غلاف تالتة إعدادي',   ar:'غلاف تالتة إعدادي' }
+  { id:'c8', name:'غلاف ثانية إعدادي',   ar:'غلاف تانية إعدادي' },
+  { id:'c9', name:'غلاف ثالثة إعدادي',   ar:'غلاف تالتة إعدادي' }
 ];
 function isCoverSlot(id){ return /^c[1-9]$/.test(String(id || '')); }
 function coverById(id){ return COVERS.find(g => g.id === id) || null; }
@@ -2054,7 +2054,7 @@ const stage = document.getElementById('stage');
 let viewScale = 1;   // px per point
 
 let previewIndex = 0;
-function currentTeacher(){ return state.teachers[previewIndex] || state.teachers[0] || {name:'',phone:'',title:'',watermark:''}; }
+function currentTeacher(){ return state.teachers[previewIndex] || state.teachers[0] || {name:'',nameAr:'',phone:'',title:'',watermark:''}; }
 function renderPreviewSelect(){
   const sel = document.getElementById('previewTeacher');
   sel.innerHTML = state.teachers.map((t,i)=>`<option value="${i}">${(t.name||('معلم '+(i+1))).replace(/</g,'&lt;')}</option>`).join('');
@@ -2908,6 +2908,7 @@ function renderTeachers(){
     row.innerHTML = `
       <input type="text" value="${(t.name||'').replace(/"/g,'&quot;')}" placeholder="الاسم" data-k="name" data-i="${i}">
       <input type="text" value="${(t.phone||'').replace(/"/g,'&quot;')}" placeholder="التليفون" data-k="phone" data-i="${i}">
+      <input type="text" value="${(t.nameAr||'').replace(/"/g,'&quot;')}" placeholder="اسم الملف بالعربي (اختياري)" dir="rtl" data-k="nameAr" data-i="${i}">
       <button class="mini" data-del="${i}">✕</button>`;
     box.appendChild(row);
   });
@@ -2927,7 +2928,7 @@ function renderTeachers(){
 }
 
 document.getElementById('btnAddTeacher').addEventListener('click', () => {
-  state.teachers.push({ name:'', phone:'', title:'', watermark:'' });
+  state.teachers.push({ name:'', nameAr:'', phone:'', title:'', watermark:'' });
   renderTeachers(); renderPreviewSelect(); saveState();
 });
 
@@ -3282,7 +3283,36 @@ async function stampTeacher(srcBytes, teacher, onPage){
   return await doc.save();
 }
 
-function safeName(s){ return (s||'ملف').trim().replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' '); }
+/* اسم المعلم في اسم الملف: العربي لو مكتوب، وإلا الإنجليزي. جوه الصفحات زي ما هو. */
+function teacherNameRaw(t){
+  const ar = (t && t.nameAr != null) ? String(t.nameAr).trim() : '';
+  if (ar) return ar;
+  return (t && t.name != null) ? String(t.name).trim() : '';
+}
+function teacherFileBase(t){ return safeName(teacherNameRaw(t) || 'ملف'); }
+/* أسماء الصفوف: اللي بيتكتب إنجليزي في أسماء ملفاته بيتحوّل عربي في اسم الملف المصدَّر */
+const GRADE_AR_NAME = {
+  'primary 1':'أولى ابتدائي',  'primary 2':'ثانية ابتدائي', 'primary 3':'ثالثة ابتدائي',
+  'primary 4':'رابعة ابتدائي', 'primary 5':'خامسة ابتدائي', 'primary 6':'سادسة ابتدائي',
+  'prep 1':'أولى إعدادي', 'prep 2':'ثانية إعدادي', 'prep 3':'ثالثة إعدادي'
+};
+function gradeArInName(s){
+  const x = String(s == null ? '' : s);
+  return x.replace(/\b(primary|prep)(\s*[-_.]?\s*)(\d{1,2})\b/gi, (m, w, sep, n) => {
+    const key = w.toLowerCase() + ' ' + String(+n);
+    return GRADE_AR_NAME[key] || m;
+  });
+}
+function safeName(s){
+  let x = String(s == null ? '' : s);
+  x = x.replace(/[\u0000-\u001F\u007F]+/g, ' ');
+  x = x.replace(/[\\/:*?"<>|]+/g, '-');
+  x = x.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+  x = x.replace(/\s+/g, ' ').trim();
+  x = x.replace(/^[.\s]+/, '').replace(/[.\s]+$/, '');
+  if (x.length > 120) x = x.slice(0, 120).trim().replace(/[.\s]+$/, '');
+  return x || 'ملف';
+}
 
 function downloadBytes(bytes, name, mime){
   const a = document.createElement('a');
@@ -3717,9 +3747,9 @@ function planExportNames(files, teachers){
         /* الغلاف: اسم المعلم — اسم الغلاف — النوع */
         const cv = coverById(f.grade);
         const kd = coverKindFileAr(f.coverKind || coverKindOfSlot(f.grade) || 'light');
-        base = safeName(t.name || 'ملف') + ' — ' + safeName(cv ? cv.name : 'غلاف') + ' — ' + kd + tagPart;
+        base = teacherFileBase(t) + ' — ' + safeName(gradeArInName(cv ? cv.name : 'غلاف')) + ' — ' + kd + tagPart;
       } else {
-        base = safeName(f.name.replace(/\.pdf$/i, '')) + ' - ' + safeName(t.name) + tagPart;
+        base = safeName(gradeArInName(f.name.replace(/\.pdf$/i, ''))) + ' - ' + teacherFileBase(t) + tagPart;
       }
       let name = base + '.pdf', i = 2;
       while (taken.has(name)){ name = base + ' (' + i + ').pdf'; i++; }
