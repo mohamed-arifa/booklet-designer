@@ -1,8 +1,8 @@
 {
   "name": "booklet-designer",
   "private": true,
-  "version": "1.5.0",
-  "description": "Booklet Designer desktop app (Tauri)",
+  "version": "1.6.0",
+  "description": "Print Pdf Arifa 2 desktop app (Tauri)",
   "scripts": {
     "tauri": "tauri",
     "build:windows": "tauri build"
