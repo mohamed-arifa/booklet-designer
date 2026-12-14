@@ -928,7 +928,7 @@ async function resumeProject(p){
   }
   if (p.coverKinds && typeof p.coverKinds === 'object'){
     state.coverKinds = {};
-    for (const k in p.coverKinds){ if (isCoverSlot(k)) state.coverKinds[k] = (p.coverKinds[k] === 'heavy' ? 'heavy' : 'light'); }
+    for (const k in p.coverKinds){ if (isCoverSlot(k)) state.coverKinds[k] = coverKindNorm(p.coverKinds[k]); }
   }
   if (typeof p.gradeId === 'string') state.gradeId = p.gradeId;
   if (p.fileGrades && typeof p.fileGrades === 'object'){
@@ -1243,18 +1243,20 @@ function coverKindOf(fileName){
   const s = normArName(fileName).replace(/(.)\1+/g, '$1');
   if (/(خفيف|خف|light|عادي|normal)/.test(s)) return 'light';
   if (/(تقيل|ثخين|heavy|كوشيه|كوشه)/.test(s)) return 'heavy';
+  if (/(بوكليت|بوكلت|booklet)/.test(s)) return 'booklet';
   return '';
 }
-function coverKindAr(k){ return k === 'heavy' ? 'تقيل' : (k === 'light' ? 'خفيف' : ''); }
+function coverKindAr(k){ return k === 'heavy' ? 'تقيل' : (k === 'light' ? 'خفيف' : (k === 'booklet' ? 'بوكليت' : '')); }
 /* النوع بالهجاء اللي هو بيكتبه بالظبط — بيتكتب في اسم الملف المصدَّر بس */
-const COVER_KIND_FILE_AR = { light: 'خفييييييف', heavy: 'تقيييييييل' };
-function coverKindFileAr(k){ return COVER_KIND_FILE_AR[k === 'heavy' ? 'heavy' : 'light']; }
+const COVER_KIND_FILE_AR = { light: 'خفييييييف', heavy: 'تقيييييييل', booklet: 'بوكليت' };
+function coverKindNorm(k){ return k === 'heavy' ? 'heavy' : (k === 'booklet' ? 'booklet' : 'light'); }
+function coverKindFileAr(k){ return COVER_KIND_FILE_AR[coverKindNorm(k)]; }
 
 function coverKindOfSlot(id){ return (state.coverKinds && state.coverKinds[id]) || ''; }
 function setCoverKind(id, k){
   if (!id || !isCoverSlot(id)) return;
   if (!state.coverKinds) state.coverKinds = {};
-  state.coverKinds[id] = (k === 'heavy' ? 'heavy' : 'light');
+  state.coverKinds[id] = coverKindNorm(k);
   try{ saveState(); }catch(_){}
 }
 function autoSlotFor(fileName){
@@ -1440,7 +1442,7 @@ function renderGradeUI(){
     const kindUI = isCoverSlot(state.gradeId || '')
       ? ('<div class="kindrow" style="display:flex;gap:8px;align-items:center;margin:6px 0 4px">'
          + '<span class="muted small">نوع الغلاف (بيتكتب في اسم الملف):</span>'
-         + ['light', 'heavy'].map(k => '<button class="mini kindbtn" data-kind="' + k + '"'
+         + ['light', 'heavy', 'booklet'].map(k => '<button class="mini kindbtn" data-kind="' + k + '"'
              + (curKind === k ? ' style="outline:2px solid #6b3fd4"' : '') + '>' + coverKindAr(k) + '</button>').join('')
          + '</div>')
       : '';
@@ -2980,7 +2982,8 @@ function coverBulkUI(){
     bar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px';
     bar.innerHTML = '<span class="muted small">نوع كل الأغلفة:</span>'
       + '<button class="mini" type="button" data-kindall="light">خفيف</button>'
-      + '<button class="mini" type="button" data-kindall="heavy">تقيل</button>';
+      + '<button class="mini" type="button" data-kindall="heavy">تقيل</button>'
+      + '<button class="mini" type="button" data-kindall="booklet">بوكليت</button>';
     ul.parentNode.insertBefore(bar, ul);
     bar.querySelectorAll('[data-kindall]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.kindall;
@@ -3008,6 +3011,7 @@ function renderFileList(){
                       ? ('<select class="gsel" data-k="' + i + '" title="نوع الغلاف">'
                          + '<option value="light"' + (((f.coverKind || 'light') === 'light') ? ' selected' : '') + '>خفيف</option>'
                          + '<option value="heavy"' + ((f.coverKind === 'heavy') ? ' selected' : '') + '>تقيل</option>'
+                         + '<option value="booklet"' + ((f.coverKind === 'booklet') ? ' selected' : '') + '>بوكليت</option>'
                          + '</select>')
                       : '') + '</div>';
     li.querySelector('.nm').addEventListener('click', () => openFromList(i));
