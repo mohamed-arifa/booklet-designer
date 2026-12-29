@@ -292,7 +292,7 @@
 </head>
 <body>
 <header id="bar">
-  <div class="brand">📘 Image Pdf Arifa</div>
+  <div class="brand">📘 Image Pdf Arifa <span style="font-size:.7rem;color:var(--muted);font-weight:800">v1.4.2</span></div>
   <div class="spacer"></div>
   <button id="btnUndo" class="mini" title="تراجع (Ctrl+Z)">↶ تراجع</button>
   <button id="btnRedo" class="mini" title="إعادة (Ctrl+Y)">↷ إعادة</button>
@@ -325,8 +325,12 @@
   <button id="btnDockSet" class="mini" title="الدقة والضغط">⚙️ إعدادات التصدير</button>
   <div id="dockSet" class="hidden">
     <div class="row"><label>الدقة</label>
-      <select id="pageDpi"><option value="200" selected>200 DPI</option><option value="300">300 DPI</option><option value="400">400 DPI</option><option value="600">600 DPI (أعلى — أبطأ)</option></select>
+      <input type="number" id="pageDpi" min="72" max="600" step="1" value="200" style="width:82px; flex:none">
+      <span class="muted small" style="flex:none">DPI</span>
+      <span class="badge" id="pageDpiV" style="white-space:nowrap; flex:none; margin-right:auto">200 DPI</span>
     </div>
+    <div class="row"><input type="range" id="pageDpiRange" min="72" max="600" step="1" value="200" style="flex:1; min-width:0"></div>
+    <p class="muted small" style="margin:2px 0 6px">أي رقم من <b>72</b> لـ <b>600</b> — حرّك السلايدر أو اكتب الرقم بنفسك (مثال: 210 أو 250). 200–300 كفاية للطباعة، و400+ أدق بس الملف بيبقى أكبر وأبطأ.</p>
     <p class="muted small" style="margin:0 0 6px">الصفحة بتتصدّر صورة بالدقة اللي تختارها: الملف بيبقى أكبر بكتير، والنص مش هيتحدد ولا يتدوّر عليه بعد التصدير.</p>
     <div class="row" style="margin-bottom:6px"><label>اسم الدفعة</label><input id="batchTag" type="text" placeholder="اختياري — مثال: تصميم ٢"></div>
     <p class="muted small" style="margin:0">لو بتصدّر نفس المذكرة بتصميمين، اكتب هنا اسم مختلف كل مرة، وأسماء الملفات هتختلف: «Unit1 - محمد - تصميم ٢.pdf».</p>
@@ -411,10 +415,10 @@
 <main>
   <nav id="rail">
     <button data-tab="home" class="on"><span class="ic">🏠</span>الرئيسية</button>
+    <button data-tab="cover"><span class="ic">📔</span>تنسيق الغلاف</button>
+    <button data-tab="inner"><span class="ic">📄</span>تنسيق الداخل</button>
     <button data-tab="data"><span class="ic">📋</span>البيانات</button>
     <button data-tab="grades"><span class="ic">🎓</span>الصفوف</button>
-    <button data-tab="inner"><span class="ic">📄</span>تنسيق الداخل</button>
-    <button data-tab="cover"><span class="ic">📔</span>تنسيق الغلاف</button>
     <button data-tab="tools"><span class="ic">🛠️</span>أدوات PDF</button>
   </nav>
 
@@ -464,7 +468,8 @@
           <label class="mode" id="modeExcelCard"><input type="radio" name="dmode" value="excel"><span class="ic">📊</span><span>من ملف إكسل</span></label>
         </div>
         <div id="manualPane">
-          <div class="field" id="wmFieldWrap"><label>العلامة المائية</label><input id="dWm" type="text" placeholder="سيبه فاضي = اسم المعلم"></div>
+          <div class="field" id="wmFieldWrap"><label>العلامة المائية</label><input id="dWm" type="text" placeholder="فاضي = اسم المعلم — مسافات = مفيش علامة"></div>
+          <p class="muted small" id="wmHint" style="margin:-4px 0 8px">فاضي تمامًا = اسم المعلم. مسافات بس = العلامة تختفي خالص (والعنصر بيفضل محفوظ). أي كلمة تتكتب تتطبع زي ما هي.</p>
           <p class="muted small" id="dataHint">الاسم ورقم الهاتف من قائمة «المعلمون» فوق — اللي بتختاره من القائمة هو اللي بيتطبع، ومفيش مكان تاني بيتكتب فيه الاسم.</p>
           <p class="muted small hidden" id="coverDataNote">وضع الأغلفة: الاسم ورقم الهاتف من قائمة «المعلمون» فوق، والغلاف من غير علامة مائية.</p>
         </div>
@@ -548,9 +553,17 @@
     </section>
 
     <section class="pane" data-pane="design">
+      <div class="card" id="coverCard" style="display:none">
+        <h3>📔 الغلاف — صفحة ١ لوحدها</h3>
+        <label class="chk"><input type="checkbox" id="coverEnabledChk" checked> الغلاف مفعّل</label>
+        <p class="muted small" style="margin:8px 0 0">أي عنصر تضيفه هنا (اسم، تليفون، عنوان الملزمة، علامة مائية، صورة، نص حر) بيظهر على <b>صفحة ١ بس</b> — ومش بيظهر في أي صفحة تانية خالص.</p>
+        <p class="muted small" style="margin:6px 0 0">وأي عنصر في «تنسيق الداخل» بيظهر على <b>الصفحات ٢ وطالع</b> — ومش على الغلاف. الاسم والتليفون وعنوان الملزمة بيتكتبوا مرة واحدة من «الرئيسية»، والتنسيق بس هو اللي منفصل.</p>
+        <p id="coverOffWarn" class="small" style="display:none; margin:8px 0 0; color:#b45309; background:#fff7e6; border:1px solid #f5d9a8; border-radius:10px; padding:6px 8px; line-height:1.7">الغلاف متوقف دلوقتي: صفحة ١ بتاخد تنسيق الداخل في التصدير، وعناصر الغلاف مش بتتصدّر. فعّله من الشيك بوكس عشان يشتغل تاني.</p>
+      </div>
       <div class="card">
         <h3 id="designTitle">تنسيق الصفحات الداخلية</h3>
         <div id="gradeBar"></div>
+        <p id="secNote" class="small" style="margin:0 0 10px; color:var(--accent); font-weight:800; line-height:1.7"></p>
         <p class="muted small" style="margin:0 0 10px">دوس على أي عنصر في الصفحة واسحبه في نفس الحركة. كل عنصر بيتحرك لوحده.</p>
         <div class="addrow">
           <button data-add="header">+ هيدر</button>
@@ -877,6 +890,7 @@ async function saveProjectNow(){
       elements: state.elements, teachers: state.teachers,
       excluded: state.excluded || '', dpi: state.dpi || 300,
       grades: state.grades, gradeId: state.gradeId || '',
+      section: state.section || 'inner', coverEnabled: state.coverEnabled !== false,
       fileGrades: state.fileGrades || { byHash:{}, byName:{} },
       filesMeta: metas,
       filesSkipped: tooBig,
@@ -916,7 +930,10 @@ async function resumeProject(p){
     state.grades = {};
     for (const k in p.grades){
       const sl = p.grades[k];
-      if (sl && Array.isArray(sl.elements)) state.grades[k] = { elements: sanitizeEls(sl.elements), excluded: sl.excluded || '', at: sl.at || 0 };
+      if (sl && Array.isArray(sl.elements)){
+        state.grades[k] = { elements: sanitizeEls(sl.elements), excluded: sl.excluded || '', at: sl.at || 0 };
+        if (sl.cover && sl.cover.ver === 2 && Array.isArray(sl.cover.elements)) state.grades[k].cover = { ver: 2, enabled: sl.cover.enabled !== false, elements: sanitizeEls(sl.cover.elements), at: sl.cover.at || 0 };
+      }
     }
   }
   if (p.modes && typeof p.modes === 'object'){
@@ -943,6 +960,14 @@ async function resumeProject(p){
     for (const k in p.coverKinds){ if (isCoverSlot(k)) state.coverKinds[k] = (p.coverKinds[k] === 'heavy' ? 'heavy' : 'light'); }
   }
   if (typeof p.gradeId === 'string') state.gradeId = p.gradeId;
+  if (p.section === 'cover'){
+    const cv = coverOfSlot(state.gradeId || '');
+    if (cv && cv.elements.length){
+      state.section = 'cover';
+      state.coverEnabled = (p.coverEnabled !== false) && cv.enabled !== false;
+      state.elements = sanitizeEls(cloneEls(cv.elements));
+    }
+  }
   if (p.fileGrades && typeof p.fileGrades === 'object'){
     state.fileGrades = { byHash: p.fileGrades.byHash || {}, byName: p.fileGrades.byName || {} };
   }
@@ -1101,6 +1126,7 @@ async function ensureDesignFonts(){
   for (const k in state.grades){
     const sl = state.grades[k];
     if (sl && Array.isArray(sl.elements)) all.push(...sl.elements);
+    if (sl && sl.cover && Array.isArray(sl.cover.elements)) all.push(...sl.cover.elements);
   }
   const used = new Set(all.map(e => e && e.font).filter(f => f && bundledMeta(f)));
   for (const f of used) await ensureBundledFont(f);
@@ -1147,6 +1173,8 @@ const state = {
   coverKinds: {},  // نوع كل غلاف: { 'c1':'light' | 'heavy' } — بيتكتب في اسم الملف وقت التصدير
   mode: 'a4',      // الوضع الحالي: 'a4' مذكرات | 'cover' أغلفة — كل وضع ليه معلمينه وملفاته
   gradeId: '',     // الصف اللي بيتصمم دلوقتي ('' = التصميم العام)
+  section: 'inner',    // v1.1: 'inner' = تنسيق الصفحات الداخلية | 'cover' = تنسيق الغلاف (صفحة ١)
+  coverEnabled: true,  // v1.1: الغلاف مفعّل للصف اللي على الشاشة
   fileGrades: { byHash:{}, byName:{} }   // v25: ربط الملفات بالصفوف اللي جه من ملف الإعدادات
 };
 
@@ -1193,7 +1221,59 @@ function gradeReady(id){ const sl = gradeSlot(id); return !!(sl && Array.isArray
 function saveCurrentGrade(){
   if (state._switching) return;
   const k = state.gradeId || '';
-  state.grades[k] = { elements: cloneEls(state.elements), excluded: state.excluded || '', at: Date.now() };
+  const sl = state.grades[k] || { elements: [], excluded: '' };
+  if (state.section === 'cover'){
+    /* v1.1: تصميم الغلاف بيتحفظ في مكانه لوحده — مش بيلمس تنسيق الداخل */
+    sl.cover = { ver: 2, enabled: state.coverEnabled !== false, elements: cloneEls(state.elements), at: Date.now() };
+  } else {
+    sl.elements = cloneEls(state.elements);
+    sl.excluded = state.excluded || '';
+    sl.at = Date.now();
+  }
+  state.grades[k] = sl;
+}
+
+/* ===== v1.1: الغلاف (صفحة ١) — تصميم مستقل تمامًا عن الداخل ===== */
+function coverOfSlot(k){
+  const sl = state.grades[k || ''];
+  const c = sl && sl.cover;
+  /* ver 2 = تصميم غلاف مستقل. أي غلاف قديم (نسخة ١) كان نسخة من الداخل — بيتشال */
+  if (!c || c.ver !== 2 || !Array.isArray(c.elements)) return null;
+  return c;
+}
+/* الغلاف بيبدأ بعناصره الأساسية بس (اسم + تليفون + عنوان الملزمة) — مش نسخة من الداخل */
+function defaultCoverEls(){
+  const nm = defaultElement('name');   nm.cy = 0.13;  nm.size = 0.062; nm.bold = true; nm.weight = 800;
+  const ph = defaultElement('phone');  ph.cy = 0.195; ph.size = 0.040; ph.color = '#333333';
+  const ti = defaultElement('title');  ti.cy = 0.33;  ti.size = 0.050; ti.bold = true; ti.weight = 800;
+  return [nm, ph, ti];
+}
+function coverReadyOf(k){ const c = coverOfSlot(k); return !!(c && c.elements.length); }
+function coverEnabledOf(k){ const c = coverOfSlot(k); return !!(c && c.enabled !== false && c.elements.length); }
+/* التصميم الحي اللي على الشاشة دلوقتي (قبل الحفظ) */
+function liveCover(){
+  if (state.section === 'cover') return { enabled: state.coverEnabled !== false, elements: state.elements };
+  const c = coverOfSlot(state.gradeId || '');
+  return { enabled: !!(c && c.enabled !== false), elements: (c && c.elements) ? c.elements : [] };
+}
+function liveInner(){
+  if (state.section === 'cover'){ const sl = state.grades[state.gradeId || '']; return (sl && Array.isArray(sl.elements)) ? sl.elements : []; }
+  return state.elements;
+}
+let VIEW_MODE = 'edit';   /* 'export' = بنرسم النتيجة النهائية (معاينة الكل والتصدير) */
+/* العناصر اللي بتترسم على الصفحة دي: الغلاف على صفحة ١ بس، والباقي تنسيق الداخل */
+function elsForPage(pageNum){
+  if (DESIGN){
+    const dc = DESIGN.cover;
+    if (pageNum === 1 && dc && dc.enabled !== false && Array.isArray(dc.elements) && dc.elements.length) return dc.elements;
+    return DESIGN.elements || [];
+  }
+  const cv = liveCover();
+  if (pageNum === 1 && cv.elements.length){
+    if (state.section === 'cover') return cv.elements;   /* بنعدّل الغلاف: نشوفه زي ما هو */
+    if (cv.enabled) return cv.elements;                  /* صفحة ١ هي الغلاف — في أي تبويب وفي التصدير */
+  }
+  return liveInner();
 }
 
 function normArName(v){
@@ -1366,7 +1446,8 @@ function buildModesPayload(){
     const grades = {};
     for (const gid of modeSlotIds(m)){
       const sl = state.grades[gid];
-      grades[gid] = { elements: (sl && Array.isArray(sl.elements)) ? cloneEls(sl.elements) : [], excluded: (sl && sl.excluded) || '' };
+      grades[gid] = { elements: (sl && Array.isArray(sl.elements)) ? cloneEls(sl.elements) : [], excluded: (sl && sl.excluded) || '',
+                      cover: (sl && sl.cover && sl.cover.ver === 2 && Array.isArray(sl.cover.elements)) ? { ver: 2, enabled: sl.cover.enabled !== false, elements: cloneEls(sl.cover.elements) } : null };
     }
     return {
       teachers: (teachers || []).map(t => ({ name:t.name||'', phone:t.phone||'', title:t.title||'', watermark:t.watermark||'' })),
@@ -1415,7 +1496,9 @@ function designForFile(f){
   if (!gid) return null;
   const sl = gradeSlot(gid);
   if (!sl || !Array.isArray(sl.elements) || !sl.elements.length) return null;
-  return { id: gid, name: gradeName(gid), elements: sl.elements, excluded: sl.excluded || '' };
+  const cv = (sl.cover && sl.cover.ver === 2 && Array.isArray(sl.cover.elements) && sl.cover.elements.length)
+    ? { enabled: sl.cover.enabled !== false, elements: sl.cover.elements } : null;
+  return { id: gid, name: gradeName(gid), elements: sl.elements, excluded: sl.excluded || '', cover: cv };
 }
 
 function gradeFileCounts(){
@@ -1432,6 +1515,16 @@ function applyGradeToUI(){
   if (dt){
     const base = (state.section === 'cover') ? 'تنسيق الغلاف (صفحة ١)' : 'تنسيق الصفحات الداخلية';
     dt.textContent = base + (gid ? ' — ' + gradeName(gid) : '');
+  }
+  const sn = document.getElementById('secNote');
+  if (sn){
+    if (state.section === 'cover'){
+      sn.textContent = '⤴ التنسيق ده بيتطبق على صفحة ١ بس — أي عنصر هنا مش بيظهر في أي صفحة تانية.';
+    } else if (coverEnabledOf(gid)){
+      sn.textContent = '⤴ التنسيق ده بيتطبق على الصفحات ٢ وطالع — صفحة ١ هي الغلاف.';
+    } else {
+      sn.textContent = '⤴ التنسيق ده بيتطبق على كل الصفحات (الغلاف متوقف).';
+    }
   }
 }
 
@@ -1507,8 +1600,11 @@ function renderGradeUI(){
 
 /* الغلاف ملوش علامة مائية: بنخفي زرار العلامة والـ presets وهو شغال على غلاف */
 function syncCoverUI(){
+  /* أغلفة A3 بس هي اللي من غير علامة مائية. غلاف A4 بياخد أي عنصر يضيفه */
   const cover = isCoverSlot(state.gradeId || '');
   document.querySelectorAll('[data-add="wm"], .wmpre').forEach(b => { b.style.display = cover ? 'none' : ''; });
+  const wpc = document.getElementById('wmPresetCard');
+  if (wpc) wpc.style.display = '';
 }
 
 function activateGrade(id, opts){
@@ -1526,7 +1622,7 @@ function activateGrade(id, opts){
         : { elements: state.elements, excluded: state.excluded || '' };
       /* الغلاف: اسم + رقم بس، فالعلامة المائية بتتشال من البداية */
       const seedEls = elsForSlot(id, cloneEls(base.elements));
-      state.grades[id] = { elements: sanitizeEls(seedEls), excluded: base.excluded || '', at: Date.now() };
+      state.grades[id] = Object.assign({}, state.grades[id] || {}, { elements: sanitizeEls(seedEls), excluded: base.excluded || '', at: Date.now() });
       state.elements = sanitizeEls(cloneEls(seedEls));
       state.excluded = base.excluded || '';
       state.selectedId = null; state.selectedIds = [];
@@ -1541,8 +1637,9 @@ function activateGrade(id, opts){
       state.selectedId = null; state.selectedIds = [];
       syncExcludeInput();
     }
+    if (state.section === 'cover'){ loadCoverForSlot(id); syncExcludeInput(); }
   } finally { state._switching = false; }
-  renderGradeUI(); renderFileList(); renderLayersList(); renderToolbar(); syncCoverUI();
+  renderGradeUI(); renderFileList(); renderLayersList(); renderToolbar(); syncSectionUI();
   drawPreviewOverlay(); layoutHits();
   saveState();
   /* التراجع ميتخطاش حدود الصفوف: بنفضّي السجل عند تبديل الصف */
@@ -1555,6 +1652,56 @@ function activateGrade(id, opts){
   } else {
     toast('بتصمم التصميم العام — بيتستخدم للملفات اللي مالهاش صف', 2600);
   }
+}
+
+/* ===== v1.1: التبديل بين «تنسيق الداخل» و«تنسيق الغلاف» ===== */
+function loadCoverForSlot(k){
+  let c = coverOfSlot(k);
+  if (!c){
+    /* أول مرة: الغلاف بيبدأ بعناصره الأساسية لوحده — مش نسخة من الداخل */
+    const sl = state.grades[k] || {};
+    c = { ver: 2, enabled: true, elements: sanitizeEls(defaultCoverEls()), at: Date.now() };
+    state.grades[k] = Object.assign({}, sl, { cover: c });
+  }
+  state.elements = sanitizeEls(cloneEls(c.elements));
+  state.coverEnabled = c.enabled !== false;
+  state.selectedId = null; state.selectedIds = [];
+}
+function activateSection(tab){
+  tab = (tab === 'cover') ? 'cover' : 'inner';
+  if ((state.section || 'inner') === tab){ syncSectionUI(); return; }
+  saveCurrentGrade();
+  state._switching = true;
+  try{
+    if (tab === 'cover'){
+      state.section = 'cover';
+      loadCoverForSlot(state.gradeId || '');
+    } else {
+      state.section = 'inner';
+      const sl = state.grades[state.gradeId || ''];
+      state.elements = (sl && Array.isArray(sl.elements)) ? sanitizeEls(cloneEls(sl.elements)) : [];
+      state.excluded = (sl && sl.excluded) || '';
+      state.selectedId = null; state.selectedIds = [];
+    }
+  } finally { state._switching = false; }
+  try{ syncExcludeInput(); }catch(_){}
+  try{ renderLayersList(); }catch(_){}
+  try{ renderToolbar(); }catch(_){}
+  try{ drawPreviewOverlay(); layoutHits(); }catch(_){}
+  try{ undoStack = []; redoStack = []; updateUndoBtns(); }catch(_){}
+  syncSectionUI();
+  saveState();
+}
+function syncSectionUI(){
+  const isCov = (state.section === 'cover');
+  const cc = document.getElementById('coverCard');
+  if (cc) cc.style.display = isCov ? '' : 'none';
+  const chk = document.getElementById('coverEnabledChk');
+  if (chk) chk.checked = (state.coverEnabled !== false);
+  const warn = document.getElementById('coverOffWarn');
+  if (warn) warn.style.display = (state.coverEnabled === false) ? '' : 'none';
+  try{ syncCoverUI(); }catch(_){}
+  applyGradeToUI();
 }
 
 /* ================= v23: توست + سطر ملكية التنسيق + فولدر التصدير ================= */
@@ -1720,10 +1867,15 @@ function fieldValue(el, t){
   if (!t) return '';
   if (el.field==='free') return el.text || '';
   if (el.field==='watermark'){
-    const typed = (el.text || '').trim();
-    if (typed) return el.text;
-    const tw = (t.watermark || '').trim();
-    return tw ? t.watermark : (t.name || '');
+    /* v1.4.1: الخانة الفاضية تمامًا = اسم المعلم (القاعدة القديمة رجعت).
+       المسافات بس = العلامة تختفي خالص والعنصر يفضل. أي نص تاني = يتكتب زي ما هو. */
+    const raw = (el.text == null) ? '' : String(el.text);
+    if (raw.length && !raw.trim()) return '';   /* مسافات بس: اختفت */
+    if (raw.trim()) return raw;                 /* النص المكتوب في العنصر */
+    const tw = (t.watermark == null) ? '' : String(t.watermark);
+    if (tw.length && !tw.trim()) return '';     /* خانة المعلم فيها مسافات بس: اختفت */
+    if (tw.trim()) return tw;                   /* علامة المعلم */
+    return (t.name || '');                      /* فاضي تمامًا = اسم المعلم */
   }
   /* الغلاف: الاسم المطبوع على الصفحة هو اسم المعلم بس.
      اسم الغلاف والنوع بيتكتبوا في اسم الملف المصدَّر، مش على الصفحة. */
@@ -1773,6 +1925,14 @@ function elActive(el, pageNum){
 }
 
 /* العنصر الفعلي بعد الوراثة (التليفون بياخد تنسيق ومكان الاسم) */
+/* v1.1: هل العنصر ده بيترسم فعلاً على الصفحة دي؟ (عناصر الغلاف بتظهر على صفحة ١ بس) */
+function elShown(el, pageNum){
+  if (!elActive(el, pageNum)) return false;
+  if (DESIGN) return true;
+  if (state.section === 'cover') return pageNum === 1;                    /* عناصر الغلاف على صفحة ١ بس */
+  if (pageNum === 1 && coverEnabledOf(state.gradeId || '')) return false;  /* صفحة ١ بتاعة الغلاف */
+  return true;
+}
 function nameElement(){ return state.elements.find(e => e.field === 'name' && e.enabled !== false); }
 function resolveEl(el){ return el; }
 
@@ -1978,7 +2138,7 @@ function bendBitmap(src, amountFrac){
 /* W,H بالبكسل (أو أي وحدة) — نفس النسب في المعاينة والتصدير */
 function drawOverlay(ctx, W, H, teacher, pageNum, preview, noClear){
   if (!noClear) ctx.clearRect(0,0,W,H);
-  for (const rawEl of curEls()){
+  for (const rawEl of elsForPage(pageNum)){
     if (!elActive(rawEl, pageNum)) continue;
     const el = resolveEl(rawEl);
     if (el.type === 'image'){
@@ -1997,6 +2157,9 @@ function drawOverlay(ctx, W, H, teacher, pageNum, preview, noClear){
     }
     let val = fieldValue(el, teacher);
     if (!val || !val.trim()){
+      /* v1.4: علامة مائية فاضية (أو مسافات) مش بتترسم ولا في المعاينة ولا في التصدير —
+         العنصر نفسه بيفضل في التصميم، وأول ما يكتب نص بيرجع يظهر */
+      if (el.field === 'watermark') continue;
       if (!preview) continue;
       val = el.field === 'free' ? 'نص' : ('‹' + (FIELDS[el.field] || 'نص') + '›');
     }
@@ -2261,9 +2424,11 @@ function layoutHits(){
   hits.innerHTML = '';
   if (!state.pdfDoc) { if(!drag){ renderLayersList(); renderInspector(); } return; }
   const selIds = (state.selectedIds && state.selectedIds.length) ? state.selectedIds : (state.selectedId ? [state.selectedId] : []);
+  const coverPage = !DESIGN && state.section !== 'cover' && (state.pageIndex + 1) === 1 && coverEnabledOf(state.gradeId || '');
   state.elements.forEach(el => {
     if (el.enabled === false) return;
-    const onPage = elActive(el, state.pageIndex+1);
+    if (coverPage) return;   /* صفحة الغلاف بتتعدّل من تبويب الغلاف بس */
+    const onPage = elShown(el, state.pageIndex+1);
     const r = elRectPx(el);
     const d = document.createElement('div');
     const isTile = !!el.tile;
@@ -2558,6 +2723,12 @@ function clearGuides(){ guideEls.forEach(g=>g.remove()); guideEls = []; }
 
 /* ================= القائمة والمفتش ================= */
 function select(id, additive){
+  /* v1.2: بنختار عنصر من الداخل والصفحة المعروضة هي الغلاف؟ نروح لصفحة ٢ عشان يشوفه */
+  try{
+    if (id && !DESIGN && state.section !== 'cover' && state.pageIndex === 0 && state.pageCount > 1 && coverEnabledOf(state.gradeId || '')){
+      state.pageIndex = 1; updatePageLabel(); renderPage();
+    }
+  }catch(_){}
   if (!id){ state.selectedIds = []; state.selectedId = null; state.selectedIds = []; }
   else if (additive){
     const ids = (state.selectedIds && state.selectedIds.length) ? state.selectedIds.slice() : (state.selectedId ? [state.selectedId] : []);
@@ -2578,7 +2749,7 @@ function renderLayersList(){
   state.elements.forEach(el => {
     const li = document.createElement('li');
     if (el.id === state.selectedId) li.className = 'sel';
-    const hiddenHere = el.enabled!==false && !elActive(el, state.pageIndex+1);
+    const hiddenHere = el.enabled!==false && !elShown(el, state.pageIndex+1);
     li.innerHTML = '<span class="nm" style="'+(el.enabled===false?'opacity:.45;text-decoration:line-through':'')+'">'+elLabel(el)+
         (hiddenHere ? ' <span class="badge" style="color:#b45309">مخفي هنا</span>' : '')+'</span>'+
       '<button class="mini" data-act="toggle" title="تشغيل / إيقاف">'+(el.enabled===false?'🚫':'👁')+'</button>'+
@@ -2658,7 +2829,7 @@ function renderInspector(){
       <input type="checkbox" id="iEnabled" ${el.enabled===false?'':'checked'}>
       ${el.enabled===false ? 'العنصر متوقف — مش بيظهر في المعاينة ولا التصدير' : 'العنصر مفعّل'}
     </label>
-    ${el.field==='watermark' ? `<p class="muted" style="margin:0 0 8px; font-size:.75rem">لو حقل النص فاضي، هيتطبع اسم المعلم. اكتب أي حاجة عشان تطبعها هي، أو وقّف العنصر من فوق.</p>` : ''}
+    ${el.field==='watermark' ? `<p class="muted" style="margin:0 0 8px; font-size:.75rem">لو حقل النص فاضي تمامًا، هيتطبع اسم المعلم (أو علامة المعلم لو مكتوبة). لو فيه مسافات بس، العلامة مش بتظهر — والعنصر بيفضل محفوظ. أي نص تاني بيتطبع زي ما هو.</p>` : ''}
     ${isBand ? '' : `
       <div class="row"><label>المحتوى</label>
         <select id="iField">
@@ -2705,7 +2876,7 @@ function renderInspector(){
       <div class="row"><button class="mini" id="iAlign">حاذي التليفون تحت الاسم دلوقتي</button></div>
       <p class="muted" style="margin:0 0 8px; font-size:.72rem">زرار مرة واحدة بس — بعدها كل عنصر بيتحرك ويتكبر ويتلوّن لوحده.</p>
     ` : ''}
-    <div class="row"><label>النطاق</label>
+    ${state.section==='cover' ? `<p class="muted" style="margin:0 0 8px; font-size:.74rem">عناصر الغلاف بتظهر على صفحة ١ بس — مفيش نطاق صفحات هنا.</p>` : `<div class="row"><label>النطاق</label>
       <select id="iScope">
         <option value="all">كل الصفحات</option>
         <option value="noCover">كل الصفحات ما عدا الغلاف</option>
@@ -2722,7 +2893,7 @@ function renderInspector(){
     <div class="row" id="rowPageNo" style="${el.scope==='page'?'':'display:none'}">
       <label>رقم الصفحة</label>
       <input type="number" id="iPageNo" min="1" max="999" value="${el.pageNo||1}" style="max-width:64px">
-    </div>
+    </div>`}
     <div class="row"><button class="mini" id="iDup">نسخة</button><button class="mini" id="iDel">حذف العنصر</button></div>
   `;
   const $ = id => box.querySelector('#'+id);
@@ -3263,7 +3434,7 @@ function renderOverlayPNG(pxW, pxH, teacher, pageNum){
 }
 
 function activeKey(pageNum){
-  return curEls().filter(e => elActive(e, pageNum)).map(e => e.id).sort().join('|');
+  return elsForPage(pageNum).filter(e => elActive(e, pageNum)).map(e => e.id).sort().join('|');
 }
 
 async function stampTeacher(srcBytes, teacher, onPage){
@@ -3328,7 +3499,7 @@ function dataUrlToBytes(u){
 }
 
 async function rasterTeacher(srcBytes, teacher, onPage){
-  const dpi = Math.max(72, Math.min(1200, Math.round(+state.pageDpi || 200)));
+  const dpi = dpiNow();
   const task = pdfjsLib.getDocument({ data: new Uint8Array(srcBytes).slice(0) });
   const src = await task.promise;
   const out = await PDFLib.PDFDocument.create();
@@ -3746,14 +3917,38 @@ async function runExport(){
   }
 }
 
+/* ===== v1.3: دقة التصدير بأي رقم (سلايدر + خانة كتابة) ===== */
+const DPI_MIN = 72, DPI_MAX = 600, DPI_DEF = 200;
+function dpiNow(){
+  const v = Math.round(+state.pageDpi || DPI_DEF);
+  return Math.max(DPI_MIN, Math.min(DPI_MAX, v));
+}
+function syncDpiControls(){
+  const v = dpiNow();
+  const r = document.getElementById('pageDpiRange');
+  const i = document.getElementById('pageDpi');
+  const b = document.getElementById('pageDpiV');
+  if (r && +r.value !== v) r.value = String(v);
+  if (i && +i.value !== v) i.value = String(v);
+  if (b) b.textContent = v + ' DPI';
+}
+function setPageDpi(v, commit){
+  const num = Math.round(+v);
+  if (!isFinite(num)) { syncDpiControls(); return dpiNow(); }
+  state.pageDpi = Math.max(DPI_MIN, Math.min(DPI_MAX, num));
+  syncDpiControls();
+  try{ saveState(); }catch(_){}
+  if (commit) { try{ renderReady(); }catch(_){} }
+  return state.pageDpi;
+}
+
 function syncPageModeUI(){
   const isPage = (state.pageMode || 'layer') === 'page';
   const row = document.getElementById('pageDpiRow');
   const note = document.getElementById('pageModeNote');
   const pm = document.getElementById('pageMode');
-  const pd = document.getElementById('pageDpi');
   if (pm && pm.value !== (isPage ? 'page' : 'layer')) pm.value = isPage ? 'page' : 'layer';
-  if (pd && +pd.value !== (+state.pageDpi || 200)) pd.value = String(+state.pageDpi || 200);
+  syncDpiControls();
   if (row) row.classList.toggle('hidden', !isPage);
   if (note) note.classList.toggle('hidden', !isPage);
 }
@@ -3784,8 +3979,16 @@ function syncPageModeUI(){
   const dp = document.getElementById('dpi'); if (dp) dp.addEventListener('change', () => { state.dpi = +dp.value; saveState(); renderReady(); });
   const pm = document.getElementById('pageMode');
   if (pm) pm.addEventListener('change', () => { state.pageMode = pm.value === 'page' ? 'page' : 'layer'; syncPageModeUI(); saveState(); renderReady(); });
+  const pdr = document.getElementById('pageDpiRange');
+  if (pdr){
+    pdr.addEventListener('input', () => setPageDpi(pdr.value, false));
+    pdr.addEventListener('change', () => setPageDpi(pdr.value, true));
+  }
   const pd = document.getElementById('pageDpi');
-  if (pd) pd.addEventListener('change', () => { state.pageDpi = +pd.value || 300; saveState(); renderReady(); });
+  if (pd){
+    pd.addEventListener('change', () => { pd.value = String(setPageDpi(pd.value, true)); });
+    pd.addEventListener('keydown', e => { if (e.key === 'Enter'){ pd.blur(); } });
+  }
   syncPageModeUI();
   const bt = document.getElementById('batchTag');
   if (bt) bt.addEventListener('input', () => { state.batchTag = bt.value; saveState(); renderReady(); });
@@ -3871,8 +4074,10 @@ async function exportSet(files, teachers, opts){
           const prevDesign = DESIGN;
           /* v25: الملف اللي ملوش صف بيتصدّر بالتصميم العام — مش بالصف اللي على الشاشة */
           const gen = state.grades[''] || null;
-          DESIGN = dsn ? { id: dsn.id, coverKind: f.coverKind || coverKindOf(f.name), elements: dsn.elements, excluded: dsn.excluded }
-                       : { id: '', coverKind: '', elements: (gen && Array.isArray(gen.elements)) ? gen.elements : [], excluded: (gen && gen.excluded) || '' };
+          const genCover = (gen && gen.cover && Array.isArray(gen.cover.elements) && gen.cover.elements.length)
+            ? { enabled: gen.cover.enabled !== false, elements: gen.cover.elements } : null;
+          DESIGN = dsn ? { id: dsn.id, coverKind: f.coverKind || coverKindOf(f.name), elements: dsn.elements, excluded: dsn.excluded, cover: dsn.cover || null }
+                       : { id: '', coverKind: '', elements: (gen && Array.isArray(gen.elements)) ? gen.elements : [], excluded: (gen && gen.excluded) || '', cover: genCover };
           let bytes;
           try{
             bytes = await stampTeacher(f.bytes, t, (i, n) => {
@@ -3950,6 +4155,8 @@ document.getElementById('btnPreviewAll').addEventListener('click', async () => {
   modal.classList.remove('hidden');
   grid.innerHTML = '';
   const t = currentTeacher();
+  VIEW_MODE = 'export';   /* معاينة الكل = النتيجة النهائية (بالغلاف) */
+  try{
   for (let i=1; i<=state.pageCount; i++){
     const page = await state.pdfDoc.getPage(i);
     const vp0 = page.getViewport({ scale:1 });
@@ -3968,6 +4175,7 @@ document.getElementById('btnPreviewAll').addEventListener('click', async () => {
     grid.appendChild(img);
     await new Promise(r=>setTimeout(r, 0));
   }
+  } finally { VIEW_MODE = 'edit'; }
 });
 document.getElementById('btnClosePreview').addEventListener('click', () => document.getElementById('previewModal').classList.add('hidden'));
 
@@ -4004,7 +4212,9 @@ function renderPresetList(){
     const pr = loadPresets()[+li.dataset.i];
     if (!pr) return;
     mark();
-    state.elements = sanitizeEls(JSON.parse(JSON.stringify(pr.elements)));
+    let pe = sanitizeEls(JSON.parse(JSON.stringify(pr.elements)));
+    if (state.section === 'cover') pe = pe.filter(e => e && e.field !== 'watermark');
+    state.elements = pe;
     state.excluded = pr.excluded || '';
     syncExcludeInput();
     state.selectedId = null; state.selectedIds = [];
@@ -4018,14 +4228,24 @@ function renderPresetList(){
 document.getElementById('btnGradeCopy').addEventListener('click', () => {
   const from = document.getElementById('gradeCopyFrom').value;
   if (!from) return alert('اختار الصف اللي عايز تنسخ منه.');
-  const sl = gradeSlot(from);
-  if (!sl || !Array.isArray(sl.elements) || !sl.elements.length) return alert('الصف ده لسه من غير تنسيق.');
+  const cov = (state.section === 'cover');
+  const sl = cov ? coverOfSlot(from) : gradeSlot(from);
+  if (!sl || !Array.isArray(sl.elements) || !sl.elements.length) return alert(cov ? 'الصف ده لسه من غير تنسيق غلاف.' : 'الصف ده لسه من غير تنسيق.');
   const to = state.gradeId || '';
   const toName = to ? gradeName(to) : 'التصميم العام';
-  if (!confirm('هتنسخ تنسيق «' + gradeName(from) + '» على «' + toName + '». تحب تكمّل؟')) return;
+  if (!confirm('هتنسخ ' + (cov ? 'تنسيق الغلاف' : 'تنسيق') + ' بتاع «' + gradeName(from) + '» على «' + toName + '». تحب تكمّل؟')) return;
   state.elements = sanitizeEls(cloneEls(sl.elements));
-  state.excluded = sl.excluded || '';
-  state.grades[to] = { elements: cloneEls(state.elements), excluded: state.excluded, at: Date.now() };
+  const dst = Object.assign({}, state.grades[to] || {});
+  if (cov){
+    state.coverEnabled = sl.enabled !== false;
+    dst.cover = { enabled: state.coverEnabled, elements: cloneEls(state.elements), at: Date.now() };
+  } else {
+    state.excluded = sl.excluded || '';
+    dst.elements = cloneEls(state.elements);
+    dst.excluded = state.excluded;
+    dst.at = Date.now();
+  }
+  state.grades[to] = dst;
   syncExcludeInput(); renderGradeUI(); renderFileList(); renderLayersList(); renderToolbar();
   drawPreviewOverlay(); layoutHits(); saveState();
   try{ undoStack = []; redoStack = []; updateUndoBtns(); }catch(_){}
@@ -4115,6 +4335,7 @@ function saveState(){
       localStorage.setItem('bookletDesigner_v2', JSON.stringify({ elements: state.elements, teachers: state.teachers,
         mode: state.mode || 'a4', a4Teachers: stashT('a4'), coverTeachers: stashT('cover'),
         excluded: state.excluded, batchTag: state.batchTag || '', grades: state.grades, gradeId: state.gradeId || '',
+        section: state.section || 'inner', coverEnabled: state.coverEnabled !== false,
         pageMode: 'page', pageDpi: +state.pageDpi || 200,
         fileGrades: state.fileGrades || { byHash:{}, byName:{} } }));
     }catch(e){}
@@ -4144,10 +4365,22 @@ function loadState(){
       state.grades = {};
       for (const k in o.grades){
         const sl = o.grades[k];
-        if (sl && Array.isArray(sl.elements)) state.grades[k] = { elements: sanitizeEls(sl.elements), excluded: sl.excluded || '', at: sl.at || 0 };
+        if (sl && Array.isArray(sl.elements)){
+          state.grades[k] = { elements: sanitizeEls(sl.elements), excluded: sl.excluded || '', at: sl.at || 0 };
+          if (sl.cover && sl.cover.ver === 2 && Array.isArray(sl.cover.elements)) state.grades[k].cover = { ver: 2, enabled: sl.cover.enabled !== false, elements: sanitizeEls(sl.cover.elements), at: sl.cover.at || 0 };
+        }
       }
     }
     if (typeof o.gradeId === 'string') state.gradeId = o.gradeId;
+    /* v1.1: لو آخر مرة كان شغال على الغلاف، بنرجع نفتحه على الغلاف */
+    if (o.section === 'cover'){
+      const cv = coverOfSlot(state.gradeId || '');
+      if (cv && cv.elements.length){
+        state.section = 'cover';
+        state.coverEnabled = (o.coverEnabled !== false) && cv.enabled !== false;
+        state.elements = sanitizeEls(cloneEls(cv.elements));
+      }
+    }
     state.pageMode = 'page';   /* النسخة دي صور بس */
     if (+o.pageDpi) state.pageDpi = +o.pageDpi;
     syncPageModeUI();
@@ -4159,15 +4392,25 @@ function loadState(){
   }catch(e){}
 }
 
+/* v1.1: تشغيل / إيقاف الغلاف */
+(function(){
+  const chk = document.getElementById('coverEnabledChk');
+  if (!chk) return;
+  chk.addEventListener('change', () => {
+    state.coverEnabled = !!chk.checked;
+    try{ saveCurrentGrade(); }catch(_){}
+    drawPreviewOverlay(); layoutHits(); saveState(); syncSectionUI();
+    toast(state.coverEnabled ? 'الغلاف مفعّل — صفحة ١ بتتنسّق من التبويب ده' : 'الغلاف متوقف — صفحة ١ رجعت لتنسيق الداخل', 2400);
+  });
+})();
+
 /* ================= التابات ================= */
 function showPane(tab){
   document.querySelectorAll('#rail button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   const target = (tab === 'inner' || tab === 'cover') ? 'design' : tab;
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.pane === target));
   if (tab === 'cover' || tab === 'inner'){
-    state.section = tab;
-    const dt = document.getElementById('designTitle');
-    if (dt) dt.textContent = tab === 'cover' ? 'تنسيق الغلاف (صفحة ١)' : 'تنسيق الصفحات الداخلية';
+    activateSection(tab);
     applyGradeToUI();
     const want = tab === 'cover' ? 0 : (state.pageCount > 1 ? 1 : 0);
     if (state.pdfDoc && state.pageIndex !== want){ state.pageIndex = want; updatePageLabel(); renderPage(); }
@@ -4417,7 +4660,11 @@ function collectUsedFonts(){
     }
   };
   scan(state.elements);
-  for (const k in state.grades) scan(state.grades[k] && state.grades[k].elements);
+  for (const k in state.grades){
+    const sl = state.grades[k];
+    scan(sl && sl.elements);
+    scan(sl && sl.cover && sl.cover.elements);
+  }
   return used;
 }
 
@@ -4450,7 +4697,11 @@ async function exportSettings(){
     const usedImg = new Set();
     const scanImg = els => { for (const el of (els || [])) if (el && el.type === 'image' && el.img) usedImg.add(el.img); };
     scanImg(state.elements);
-    for (const k in state.grades) scanImg(state.grades[k] && state.grades[k].elements);
+    for (const k in state.grades){
+      const sl = state.grades[k];
+      scanImg(sl && sl.elements);
+      scanImg(sl && sl.cover && sl.cover.elements);
+    }
     const images = [];
     let imgLen = 0;
     for (const it of dbImages){
@@ -4468,7 +4719,10 @@ async function exportSettings(){
       const sl = state.grades[gid];
       const els = (sl && Array.isArray(sl.elements)) ? cloneEls(sl.elements) : [];
       if (els.length) withDesign++;
-      grades[gid] = { elements: els, excluded: (sl && sl.excluded) || '' };
+      const cvEls = (sl && sl.cover && Array.isArray(sl.cover.elements)) ? cloneEls(sl.cover.elements) : [];
+      if (cvEls.length) withDesign++;
+      grades[gid] = { elements: els, excluded: (sl && sl.excluded) || '',
+                      cover: { ver: 2, enabled: !(sl && sl.cover && sl.cover.enabled === false), elements: cvEls } };
     }
 
     const cmp = document.getElementById('compress');
@@ -4483,7 +4737,7 @@ async function exportSettings(){
       activeGrade: state.gradeId || '',
       fileGrades: state.files.map(f => ({ name: f.name, hash: f.hash || '', grade: f.grade || '', coverKind: f.coverKind || '', autoGrade: f.autoGrade !== false })),
       teachers: state.teachers.map(t => ({ name: t.name || '', phone: t.phone || '', title: t.title || '', watermark: t.watermark || '' })),
-      settings: { dpi: state.dpi || 300, compress: !!(cmp && cmp.checked), batchTag: state.batchTag || '' },
+      settings: { dpi: state.dpi || 300, pageDpi: dpiNow(), compress: !!(cmp && cmp.checked), batchTag: state.batchTag || '' },
       fonts: fonts,
       images: images
     };
@@ -4520,7 +4774,9 @@ async function importSettingsFile(file){
     for (const k in p.grades){
       const sl = p.grades[k];
       if (sl && Array.isArray(sl.elements)){
-        grades[k] = { elements: sanitizeEls(JSON.parse(JSON.stringify(sl.elements))), excluded: typeof sl.excluded === 'string' ? sl.excluded : '' };
+        const cvIn = (sl.cover && Array.isArray(sl.cover.elements))
+          ? { ver: 2, enabled: sl.cover.enabled !== false, elements: sanitizeEls(JSON.parse(JSON.stringify(sl.cover.elements))) } : null;
+        grades[k] = { elements: sanitizeEls(JSON.parse(JSON.stringify(sl.elements))), excluded: typeof sl.excluded === 'string' ? sl.excluded : '', cover: cvIn };
       }
     }
   } else if (p.design && Array.isArray(p.design.elements)){
@@ -4546,6 +4802,9 @@ async function importSettingsFile(file){
   state.grades = {};
   for (const k in grades){
     state.grades[k] = { elements: sanitizeEls(cloneEls(grades[k].elements)), excluded: grades[k].excluded || '', at: Date.now() };
+    if (grades[k].cover && Array.isArray(grades[k].cover.elements)){
+      state.grades[k].cover = { ver: 2, enabled: grades[k].cover.enabled !== false, elements: sanitizeEls(cloneEls(grades[k].cover.elements)), at: Date.now() };
+    }
   }
   state._switching = true;
   try{
@@ -4558,6 +4817,7 @@ async function importSettingsFile(file){
     const sl = state.grades[gid] || null;
     state.elements = sl ? sanitizeEls(cloneEls(sl.elements)) : [];
     state.excluded = sl ? (sl.excluded || '') : '';
+    if (state.section === 'cover') loadCoverForSlot(gid);
   } finally { state._switching = false; }
   state.selectedId = null; state.selectedIds = [];
 
@@ -4574,7 +4834,10 @@ async function importSettingsFile(file){
       const tt = Array.isArray(s2.teachers) ? s2.teachers.map(x => ({ name:x.name||'', phone:x.phone||'', title:x.title||'', watermark:x.watermark||'' })) : [];
       for (const k in (s2.grades || {})){
         const sl2 = s2.grades[k];
-        if (sl2 && Array.isArray(sl2.elements)) state.grades[k] = { elements: sanitizeEls(JSON.parse(JSON.stringify(sl2.elements))), excluded: sl2.excluded || '', at: Date.now() };
+        if (sl2 && Array.isArray(sl2.elements)){
+          state.grades[k] = { elements: sanitizeEls(JSON.parse(JSON.stringify(sl2.elements))), excluded: sl2.excluded || '', at: Date.now() };
+          if (sl2.cover && Array.isArray(sl2.cover.elements)) state.grades[k].cover = { ver: 2, enabled: sl2.cover.enabled !== false, elements: sanitizeEls(JSON.parse(JSON.stringify(sl2.cover.elements))), at: Date.now() };
+        }
       }
       MODE_STASH[m] = { teachers: tt, files: [], gradeId: (m === 'cover') ? 'c1' : '', elements: [], excluded: '', docName:'', pdfBytes:null, pdfDoc:null, pageCount:0, pageIndex:0 };
     }
@@ -4586,6 +4849,7 @@ async function importSettingsFile(file){
   /* ٣) إعدادات التصدير */
   if (p.settings){
     if (p.settings.dpi){ state.dpi = +p.settings.dpi || 300; const d = document.getElementById('dpi'); if (d) d.value = String(state.dpi); }
+    if (p.settings.pageDpi) setPageDpi(p.settings.pageDpi, true);
     const c = document.getElementById('compress'); if (c) c.checked = !!p.settings.compress;
     if (typeof p.settings.batchTag === 'string'){ state.batchTag = p.settings.batchTag; const bt = document.getElementById('batchTag'); if (bt) bt.value = p.settings.batchTag; }
   }
@@ -4693,7 +4957,13 @@ function applyWmPreset(kind){
     sanitizeEl(ph);
     select(nm.id);
   }
-  if (kind !== 'bottom') select(wm.id);
+  if (kind !== 'bottom'){
+    select(wm.id);
+    /* v1.4: لو مفيش نص للعلامة المائية، القالب مش هيبان — نقوله ليه */
+    if (!String(fieldValue(wm, currentTeacher()) || '').trim()){
+      toast('العلامة المائية من غير نص — اكتب كلمة في خانة «العلامة المائية» في الرئيسية', 3200);
+    }
+  }
   wmInkCheck(wm.color);
   drawPreviewOverlay(); layoutHits(); saveState(); renderToolbar();
   try{ renderLayersList(); renderInspector(); }catch(e){}
@@ -5081,6 +5351,7 @@ function wireColorSwatch(btn, getter){
   renderGradeUI();
   renderFileList();
   renderOwnerBar();
+  try{ if (state.section === 'cover') showPane('cover'); else syncSectionUI(); }catch(_){}
   document.getElementById('empty').classList.remove('hidden');
   try{
     const p = await readProject();
