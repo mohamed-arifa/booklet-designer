@@ -292,7 +292,7 @@
 </head>
 <body>
 <header id="bar">
-  <div class="brand">📘 Image Pdf Arifa <span style="font-size:.7rem;color:var(--muted);font-weight:800">v1.4.2</span></div>
+  <div class="brand">📘 Image Pdf Arifa <span style="font-size:.7rem;color:var(--muted);font-weight:800">v1.5.0</span></div>
   <div class="spacer"></div>
   <button id="btnUndo" class="mini" title="تراجع (Ctrl+Z)">↶ تراجع</button>
   <button id="btnRedo" class="mini" title="إعادة (Ctrl+Y)">↷ إعادة</button>
@@ -420,6 +420,7 @@
     <button data-tab="data"><span class="ic">📋</span>البيانات</button>
     <button data-tab="grades"><span class="ic">🎓</span>الصفوف</button>
     <button data-tab="tools"><span class="ic">🛠️</span>أدوات PDF</button>
+    <button data-tab="cfgfiles"><span class="ic">🗂️</span>ملفات الإعدادات</button>
   </nav>
 
   <div id="panes">
@@ -619,6 +620,20 @@
         <div class="row"><label>من صفحة</label><input id="pageFrom" type="number" min="1" value="1"><label style="min-width:auto">إلى</label><input id="pageTo" type="number" min="1" value="1"></div>
         <button id="btnExtract" style="width:100%">استخرج وتنزيل</button>
         <div id="toolsStatus" class="muted small" style="margin-top:6px"></div>
+      </div>
+    </section>
+    <section class="pane" data-pane="cfgfiles">
+      <div class="card">
+        <h3>ملفات الإعدادات</h3>
+        <p class="muted small" style="margin:0 0 10px">استورد أكتر من ملف إعدادات وخليهم محفوظين جنب بعض. «تطبيق» بيستبدل كل الإعدادات اللي على الشاشة (الدقة، المعلمين، العلامة المائية، تصميم الغلاف والتصميم الداخلي، وربط الملفات) باللي في الملف — وقبل التطبيق بيتعمل نسخة من إعداداتك الحالية عشان ترجعها في أي وقت.</p>
+        <button id="btnCfgImportMulti" class="pick">📂 استيراد ملفات إعدادات (تقدر تختار أكتر من ملف)</button>
+        <input type="file" id="cfgMultiInput" accept=".json,application/json,text/plain,*/*" multiple hidden>
+        <div id="cfgProfilesNote" class="muted small" style="margin:10px 0 6px"></div>
+        <div id="cfgProfilesList"></div>
+      </div>
+      <div class="card">
+        <h3>الملف النشط</h3>
+        <p class="muted small" style="margin:0">الملف اللي بتطبّقه بيتعلّم عليه «نشط»، والعلامة دي بتفضل متسجلة بعد ما تقفل البرنامج وتفتحه تاني. لو عدّلت في الإعدادات بعد التطبيق، دوس «تحديث من الحالي» على نفس الملف عشان يحفظ التعديلات. أي ملف مش من البرنامج أو تالف بيترفض برسالة، وإعداداتك الحالية ماتتغيّرش.</p>
       </div>
     </section>
   </div>
@@ -4415,6 +4430,7 @@ function showPane(tab){
     const want = tab === 'cover' ? 0 : (state.pageCount > 1 ? 1 : 0);
     if (state.pdfDoc && state.pageIndex !== want){ state.pageIndex = want; updatePageLabel(); renderPage(); }
   }
+  if (tab === 'cfgfiles') cfgpRender();
   if (tab === 'export') renderTeachers();
   if (tab === 'grades') renderGradeUI();
 }
@@ -4741,6 +4757,7 @@ async function exportSettings(){
       fonts: fonts,
       images: images
     };
+    if (typeof window.__cfgCaptureHook === 'function' && window.__cfgCaptureHook(payload) === false) return;
     downloadBytes(JSON.stringify(payload), 'booklet-settings-' + todayStamp() + '.json', 'application/json');
     if (st) st.textContent = 'تم تصدير الإعدادات: ' + withDesign + ' تصميم (٩ صفوف + ٩ أغلفة) + التصميم العام، '
       + payload.fileGrades.length + ' ملف مربوط بصفه، ' + fonts.length + ' خط مضمّن، ' + images.length + ' صورة.'
@@ -4920,6 +4937,223 @@ if (cfgInp) cfgInp.addEventListener('change', async e => {
   e.target.value = '';
   if (f) await importSettingsFile(f);
 });
+
+/* ===== v1.5.0 — ملفات الإعدادات: أكتر من ملف محفوظ، وكل واحد يتطبق لما تختاره ===== */
+const CFGP_KEY = 'arifaCfgProfiles_v1';
+const CFGP_ACTIVE = 'arifaCfgActive_v1';
+
+function cfgpList(){
+  try{
+    const a = JSON.parse(localStorage.getItem(CFGP_KEY) || '[]');
+    return Array.isArray(a) ? a.filter(x => x && x.id && x.data) : [];
+  }catch(e){ return []; }
+}
+function cfgpStore(list){
+  try{ localStorage.setItem(CFGP_KEY, JSON.stringify(list)); return true; }
+  catch(e){ alert('مساحة التخزين اتملت — امسح ملف إعدادات قديم وجرّب تاني.'); return false; }
+}
+function cfgpActive(){ try{ return localStorage.getItem(CFGP_ACTIVE) || ''; }catch(e){ return ''; } }
+function cfgpSetActive(id){ try{ if (id) localStorage.setItem(CFGP_ACTIVE, id); else localStorage.removeItem(CFGP_ACTIVE); }catch(e){} }
+function cfgpId(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function cfgpEsc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
+function cfgpStamp(iso){
+  try{
+    const d = iso ? new Date(iso) : new Date();
+    const t = n => String(n).padStart(2, '0');
+    return t(d.getDate()) + '/' + t(d.getMonth() + 1) + '/' + d.getFullYear() + ' — ' + t(d.getHours()) + ':' + t(d.getMinutes());
+  }catch(e){ return ''; }
+}
+/* نفس شروط الاستيراد: لازم ملف من البرنامج وفيه تصميمات */
+function cfgpValidate(p){
+  if (!p || typeof p !== 'object') return 'مش ملف JSON سليم';
+  if (p.app !== 'booklet-designer') return 'مش ملف إعدادات من البرنامج';
+  const hasGrades = p.grades && typeof p.grades === 'object' &&
+    Object.keys(p.grades).some(k => p.grades[k] && Array.isArray(p.grades[k].elements));
+  const hasDesign = p.design && Array.isArray(p.design.elements);
+  if (!hasGrades && !hasDesign) return 'مفيش فيه تصميمات';
+  return '';
+}
+function cfgpCounts(d){
+  const grades = (d && d.grades) || {};
+  const nG = Object.keys(grades).filter(k => grades[k] && (grades[k].elements || []).length).length;
+  const nC = Object.keys(grades).filter(k => grades[k] && grades[k].cover && (grades[k].cover.elements || []).length).length;
+  const nT = (d && Array.isArray(d.teachers)) ? d.teachers.length : 0;
+  return { nG, nC, nT };
+}
+function cfgpAdd(p, name){
+  const list = cfgpList();
+  const rec = { id: cfgpId(), name: String(name || 'ملف إعدادات').slice(0, 80), at: new Date().toISOString(), data: p };
+  list.unshift(rec);
+  return cfgpStore(list) ? rec : null;
+}
+
+/* نسخة من الإعدادات اللي على الشاشة دلوقتي، من غير ما تنزّل ملف */
+async function cfgpCapture(){
+  let out = null;
+  const prev = window.__cfgCaptureHook;
+  window.__cfgCaptureHook = p => { out = p; return false; };
+  try{ await exportSettings(); }
+  catch(e){ console.warn('capture failed', e); }
+  finally{ window.__cfgCaptureHook = prev; }
+  return out;
+}
+
+async function cfgpImport(files){
+  const ok = [], bad = [];
+  for (const f of files){
+    let p = null;
+    try{ p = JSON.parse(await f.text()); }
+    catch(e){ bad.push(f.name + ' — مش ملف JSON سليم'); continue; }
+    const err = cfgpValidate(p);
+    if (err){ bad.push(f.name + ' — ' + err); continue; }
+    const nm = String(f.name).replace(/\.json$/i, '').replace(/[_-]+/g, ' ').trim() || 'ملف إعدادات';
+    if (cfgpAdd(p, nm)) ok.push(nm);
+  }
+  cfgpRender();
+  if (!ok.length){
+    alert('مفيش أي ملف اتضاف. الإعدادات الحالية زي ما هي.\n\n' + bad.join('\n'));
+  } else if (bad.length){
+    alert('اتضاف ' + ok.length + ' ملف.\n\nالملفات دي اترفضت وماحصلش أي تغيير بسببها:\n' + bad.join('\n'));
+  } else {
+    toast('اتضاف ' + ok.length + ' ملف إعدادات ✓', 2200);
+  }
+}
+
+async function cfgpApply(id){
+  const rec = cfgpList().find(x => x.id === id);
+  if (!rec) return;
+  const c = cfgpCounts(rec.data);
+  const msg = 'هيتم استبدال كل الإعدادات اللي على الشاشة بإعدادات الملف:\n«' + rec.name + '»\n\n'
+    + 'الملف فيه: ' + c.nG + ' تصميم داخلي، ' + c.nC + ' تصميم غلاف، ' + c.nT + ' معلم، وقيمة الدقة اللي فيه.\n\n'
+    + 'قبل التطبيق هعمل نسخة من إعداداتك الحالية في القايمة عشان ترجعها في أي وقت.\n\nنكمّل؟';
+  if (!confirm(msg)) return;
+  const backup = await cfgpCapture();
+  if (backup){
+    const b = cfgpAdd(backup, 'نسخة قبل التطبيق — ' + cfgpStamp());
+    if (b) toast('اتعملت نسخة من إعداداتك الحالية', 2000);
+  }
+  const oc = window.confirm, oa = window.alert;
+  window.confirm = () => true;
+  window.alert = () => {};
+  let failed = '';
+  try{
+    await importSettingsFile(new File([JSON.stringify(rec.data)], 'cfg.json', { type: 'application/json' }));
+  }catch(e){ failed = String((e && e.message) || e); }
+  finally{ window.confirm = oc; window.alert = oa; }
+  if (failed){ alert('التطبيق وقف: ' + failed); cfgpRender(); return; }
+  cfgpSetActive(rec.id);
+  cfgpRender();
+  toast('اتطبّق ملف «' + rec.name + '» ✓', 2800);
+}
+
+async function cfgpUpdateActive(id){
+  const list = cfgpList();
+  const rec = list.find(x => x.id === id);
+  if (!rec) return;
+  if (!confirm('هيتم تحديث ملف «' + rec.name + '» بالإعدادات اللي على الشاشة دلوقتي.\n\nنكمّل؟')) return;
+  const cur = await cfgpCapture();
+  if (!cur){ alert('مش قادر أقرأ الإعدادات الحالية.'); return; }
+  rec.data = cur;
+  rec.at = new Date().toISOString();
+  cfgpStore(list);
+  cfgpRender();
+  toast('اتحدّث الملف بالإعدادات الحالية ✓', 2400);
+}
+
+function cfgpExport(id){
+  const rec = cfgpList().find(x => x.id === id);
+  if (!rec) return;
+  const nm = String(rec.name || 'settings').replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 60) || 'settings';
+  downloadBytes(JSON.stringify(rec.data), nm + '.json', 'application/json');
+  toast('اتصدّر الملف', 1800);
+}
+
+function cfgpRename(id){
+  const list = cfgpList();
+  const rec = list.find(x => x.id === id);
+  if (!rec) return;
+  const v = prompt('اسم جديد للملف:', rec.name);
+  if (v == null) return;
+  const nm = String(v).trim().slice(0, 80);
+  if (!nm){ alert('الاسم فاضي — ماغيّرتش حاجة.'); return; }
+  rec.name = nm;
+  cfgpStore(list);
+  cfgpRender();
+  toast('اتغيّر الاسم', 1600);
+}
+
+function cfgpDelete(id){
+  const list = cfgpList();
+  const rec = list.find(x => x.id === id);
+  if (!rec) return;
+  if (!confirm('هيتم مسح ملف «' + rec.name + '» من القايمة.\nالإعدادات اللي شغالة دلوقتي مش هتتغير.\n\nنكمّل؟')) return;
+  cfgpStore(list.filter(x => x.id !== id));
+  if (cfgpActive() === id) cfgpSetActive('');
+  cfgpRender();
+  toast('اتمسح الملف', 1800);
+}
+
+function cfgpRender(){
+  const box = document.getElementById('cfgProfilesList');
+  const note = document.getElementById('cfgProfilesNote');
+  if (!box) return;
+  const list = cfgpList();
+  const act = cfgpActive();
+  if (!list.length){
+    box.innerHTML = '<div class="muted" style="padding:8px 2px">مفيش ملفات محفوظة لسه. دوس «استيراد ملفات إعدادات» واختار ملف أو أكتر — كل ملف بيتخزن لوحده.</div>';
+  } else {
+    box.innerHTML = list.map(r => {
+      const isAct = r.id === act;
+      const c = cfgpCounts(r.data);
+      return '<div style="border:1px solid var(--line); border-radius:14px; padding:10px 12px; margin-bottom:8px;'
+        + (isAct ? ' background:var(--soft); border-color:#ded7ff;' : ' background:var(--card);') + '">'
+        + '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap">'
+        +   '<b style="font-size:.95rem">' + cfgpEsc(r.name) + '</b>'
+        +   (isAct ? '<span style="font-size:.68rem; font-weight:800; color:var(--accent); background:#fff; border:1px solid #ded7ff; border-radius:999px; padding:1px 8px">نشط</span>' : '')
+        +   '<span style="flex:1"></span>'
+        +   '<span class="muted small">' + cfgpStamp(r.at) + '</span>'
+        + '</div>'
+        + '<div class="muted small" style="margin:2px 0 8px">' + c.nG + ' تصميم داخلي · ' + c.nC + ' غلاف · ' + c.nT + ' معلم</div>'
+        + '<div style="display:flex; gap:6px; flex-wrap:wrap">'
+        +   '<button class="mini" data-cfgp="apply" data-id="' + r.id + '">تطبيق</button>'
+        +   '<button class="mini" data-cfgp="rename" data-id="' + r.id + '">إعادة تسمية</button>'
+        +   '<button class="mini" data-cfgp="export" data-id="' + r.id + '">تصدير</button>'
+        +   (isAct ? '<button class="mini" data-cfgp="update" data-id="' + r.id + '">تحديث من الحالي</button>' : '')
+        +   '<button class="mini" data-cfgp="del" data-id="' + r.id + '">حذف</button>'
+        + '</div></div>';
+    }).join('');
+  }
+  if (note){
+    const cur = list.find(x => x.id === act);
+    note.textContent = list.length
+      ? (list.length + ' ملف محفوظ' + (cur ? (' — النشط: ' + cur.name) : ''))
+      : '';
+  }
+}
+
+(function cfgpWire(){
+  const btn = document.getElementById('btnCfgImportMulti');
+  const inp = document.getElementById('cfgMultiInput');
+  const box = document.getElementById('cfgProfilesList');
+  if (btn && inp) btn.addEventListener('click', () => inp.click());
+  if (inp) inp.addEventListener('change', async e => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = '';
+    if (files.length) await cfgpImport(files);
+  });
+  if (box) box.addEventListener('click', async e => {
+    const b = e.target.closest('[data-cfgp]');
+    if (!b) return;
+    const id = b.dataset.id, act = b.dataset.cfgp;
+    if (act === 'apply') await cfgpApply(id);
+    else if (act === 'rename') cfgpRename(id);
+    else if (act === 'export') cfgpExport(id);
+    else if (act === 'update') await cfgpUpdateActive(id);
+    else if (act === 'del') cfgpDelete(id);
+  });
+  cfgpRender();
+})();
+
 
 /* ===== علامة مائية جاهزة (٣ أنماط) ===== */
 function wmPresetColor(){ const i = document.getElementById('wmPresetColor'); return (i && i.value) || '#E6E6E6'; }
